@@ -1,0 +1,124 @@
+export type AccentKey = "lime" | "blue" | "coral" | "orange" | "violet" | "aqua";
+
+export type AvatarSpec = { emoji: string; color: AccentKey };
+
+export type Player = {
+  id: string;
+  name: string;
+  avatar: AvatarSpec;
+  isBot?: boolean;
+  isMe?: boolean;
+};
+
+export type Category = "Touch" | "Voice" | "Brain" | "Word" | "Party" | "Battle";
+export type Permission = "mic" | "camera" | "audio";
+
+export type GameMeta = {
+  id: string;
+  title: string;
+  tagline: string;
+  desc: string;
+  category: Category;
+  color: AccentKey;
+  min: number;
+  max: number;
+  minutes: number;
+  emoji: string;
+  extras: [string, string, string];
+  motif: "rings" | "grid" | "waves" | "dots" | "burst" | "stripes" | "blobs" | "zigzag";
+  permissions: Permission[];
+  howTo: string[];
+  rounds: number; // default turns per player
+  botMax: number;
+  tag?: "popular" | "new" | "added";
+};
+
+export type User = {
+  id: string;
+  username: string;
+  email: string;
+  bio: string;
+  avatar: AvatarSpec;
+  joined: string;
+  favourites: string[];
+  verified: boolean;
+};
+
+export type Friend = {
+  id: string;
+  username: string;
+  avatar: AvatarSpec;
+  online: boolean;
+  status: "friend" | "request" | "recent" | "sent";
+  lastSeen?: string;
+  bio?: string;
+};
+
+export type NotifKind = "friend" | "room" | "game" | "achievement" | "system";
+export type Notif = {
+  id: string;
+  kind: NotifKind;
+  title: string;
+  body: string;
+  at: number;
+  read: boolean;
+  action?: { label: string; href?: string; friendId?: string };
+};
+
+export type Settings = {
+  sound: boolean;
+  volume: number;
+  haptics: boolean;
+  reduceMotion: boolean;
+  accent: AccentKey;
+  softBg: boolean;
+  largeText: boolean;
+  highContrast: boolean;
+  profileVisibility: "everyone" | "friends";
+  showOnline: boolean;
+  roomInvites: "everyone" | "friends";
+  notif: { friends: boolean; rooms: boolean; games: boolean; achievements: boolean; system: boolean };
+};
+
+export type GameStat = { played: number; wins: number; best: number };
+export type RecentPlay = { gameId: string; at: number; rank: number; score: number; players: number };
+export type Stats = {
+  played: number;
+  wins: number;
+  points: number;
+  perGame: Record<string, GameStat>;
+  achievements: string[];
+  recent: RecentPlay[];
+  recentPlayers: string[];
+};
+
+export type LogEntry = { round: number; playerId: string; pts: number; note?: string };
+export type GameResult = {
+  gameId: string;
+  players: Player[];
+  scores: Record<string, number>;
+  log: LogEntry[];
+  rounds: number;
+  roomCode?: string;
+  at: number;
+  newAchievements: string[];
+};
+
+export type Session = { gameId: string; players: Player[]; rounds: number };
+
+export type RoomPlayer = Player & { ready: boolean; lastSeen: number; joinedAt: number };
+export type Room = {
+  code: string;
+  name: string;
+  gameId: string;
+  maxPlayers: number;
+  isPublic: boolean;
+  hostId: string;
+  status: "lobby" | "playing" | "finished";
+  rounds: number;
+  players: RoomPlayer[];
+  createdAt: number;
+  live?: { round: number; turnPlayerId: string; scores: Record<string, number> };
+  result?: GameResult;
+  runId?: number;
+};

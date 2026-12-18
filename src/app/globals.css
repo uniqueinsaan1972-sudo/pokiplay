@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #ffffff;
+  --soft: #f7f8fa;
+  --surface: #f1f3f6;
+  --ink: #17191d;
+  --ink2: #777e89;
+  --line: #e9ebef;
+  --accent: #b9f500;
+  --accent-ink: #17191d;
+  --font-scale: 1;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  font-size: calc(16px * var(--font-scale));
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter Variable", Inter, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+/* system emoji first (Apple on iPhone), Noto as universal fallback */
+.font-heading, h1, h2, h3, h4 {
+  font-family: "Manrope Variable", Manrope, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  letter-spacing: -0.02em;
+}
+.emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+
+body.soft-bg { background: var(--soft); }
+body.high-contrast { --ink2: #4a4f58; --line: #c9ced6; }
+
+/* Glass */
+.glass {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 36px rgba(23, 25, 29, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(23, 25, 29, 0.04);
+}
+.glass-dark {
+  background: rgba(23, 25, 29, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  color: #fff;
+}
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.safe-top { padding-top: max(env(safe-area-inset-top), 0px); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, #4388ff); outline-offset: 2px; border-radius: 12px; }
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+.skeleton { position: relative; overflow: hidden; background: var(--surface); }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+input, textarea, select { font: inherit; }
+::selection { background: color-mix(in srgb, var(--accent) 55%, white); }
+
+fieldset { min-width: 0; }
