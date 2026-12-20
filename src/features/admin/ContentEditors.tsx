@@ -48,7 +48,7 @@ function Frame({ title, hint, count, min, dirty, custom, canSave = true, onSave,
 const delBtn = "grid h-11 w-11 shrink-0 place-items-center rounded-xl text-ink2 transition hover:bg-coral-tint hover:text-[#B8262E] disabled:opacity-30 disabled:hover:bg-transparent";
 
 /* ---------- plain text lists ---------- */
-export function StringList({ k, title, hint, placeholder }: { k: "dares" | "phrases" | "twisters" | "starters" | "faces" | "stickers" | "lines"; title: string; hint?: string; placeholder?: string }) {
+export function StringList({ k, title, hint, placeholder }: { k: "dares" | "relay" | "phrases" | "twisters" | "starters" | "faces" | "stickers" | "lines"; title: string; hint?: string; placeholder?: string }) {
   const { draft, setDraft, dirty, save, reset, stored, custom } = useDraft(k);
   const [v, setV] = useState(""); const [q, setQ] = useState(""); const [bulk, setBulk] = useState(false); const [bt, setBt] = useState("");
   const min = MIN[k] ?? 0;

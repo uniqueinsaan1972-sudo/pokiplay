@@ -122,6 +122,13 @@ export const GAMES: GameMeta[] = [
     permissions: [], rounds: 2, botMax: 40, tag: "added",
     howTo: ["See the category and the starting letter.", "Type a word and press Enter.", "Words must start with the letter and can't repeat.", "5 points per word, +2 for long words."],
   },
+  {
+    id: "reverse-relay", title: "Reverse Relay", tagline: "Say it. Hear it backwards. Decode it.",
+    desc: "One player records a line while the other is out of the room. The guesser hears it reversed, copies the weird sounds, and the phone flips their copy back, so it should sound like the real line!",
+    category: "Voice", color: "coral", min: 2, max: 8, minutes: 6, emoji: "🔁", extras: ["🎙️", "⏪", "🤯"], motif: "zigzag",
+    permissions: ["mic", "audio"], rounds: 1, botMax: 5, tag: "new",
+    howTo: ["The speaker records a short line while the guesser waits outside.", "The guesser hears it backwards and copies the sounds into the mic.", "The phone flips the copy back — if it sounds like the original, you're close!", "Guess the line, hear the real one, and the speaker judges: nailed, close or missed."],
+  },
 ];
 
 export const gameById = (id: string) => GAMES.find((g) => g.id === id);

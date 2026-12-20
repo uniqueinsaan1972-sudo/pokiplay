@@ -83,3 +83,13 @@ export const RULES_DEFAULT = {
   clapEvery: 3, jumpEvery: 5, countSeconds: 25, battleSeconds: 30, chainSeconds: 15,
   decoderSeconds: 40, mysterySeconds: 40, rushSeconds: 30, actSeconds: 45,
 };
+
+// Reverse Relay: short everyday lines to record (original, family-friendly; any language works in play).
+export const RELAY_DEFAULT = [
+  "Aaj chai mein cheeni kam hai", "Mujhe bhook lagi hai bohot zyada", "Chalo ek selfie le lete hain", "Yaar tum phir late ho gaye",
+  "Mera phone kahan gaya", "Aaj raat pizza mangwate hain", "Kal cricket khelne chalenge", "Bhai thoda sa paani dena",
+  "Meri battery aath percent reh gayi", "Maine tumhara biryani kha liya", "Sab log taali bajao", "Charger kisi ke paas hai kya",
+  "Wifi ka password kya hai", "Mujhe neend aa rahi hai yaar", "Banana ne mujhe dhoka diya", "Dost ho toh aisa ho",
+  "The cat is wearing my slippers", "I just saw a flying samosa", "Please don't tell my mom", "Who ate the last cookie",
+  "My cousin is a secret ninja", "Let's get ice cream right now", "The pizza is getting cold", "Nobody touch my headphones",
+];

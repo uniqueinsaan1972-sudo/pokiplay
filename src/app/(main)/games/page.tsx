@@ -24,7 +24,7 @@ export default function GamesPage() {
 
   return (
     <div>
-      <PageHeading title="Games" sub="16 creative mini-games for any kind of night." />
+      <PageHeading title="Games" sub="17 creative mini-games for any kind of night." />
       <div className="relative mb-4">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink2" aria-hidden />
         <input aria-label="Search games" className={`${inputCls} pl-12 pr-12`} placeholder="Search games, e.g. voice, word, party…" value={q} onChange={(e) => setQ(e.target.value)} />

@@ -1,3 +1,11 @@
+## New game: Reverse Relay (17th game)
+- Speaker records a line while the guesser is out of the room → guesser hears it **reversed**, copies the sounds into the mic, and hears **their copy flipped back** (it should sound like the original if they copied well) → guesser guesses → real line plays → speaker judges (Nailed +3/+2, Close +1/+1, Missed 0).
+- 100% on-device: MediaRecorder → Web Audio (decode, trim silence, normalise, reverse). Nothing uploaded or stored; clips are discarded at the end of the turn. Mic consent via `PermissionGate`.
+- Works with any language (Roman Hindi/Urdu, English…). No-mic version: the speaker reads the phrase's spelling backwards out loud.
+- Admin: Games → Content → "Reverse Relay" lets you edit the idea lines (`relay`).
+- Files: `src/games/reverse-relay/{index.tsx,audio.ts}`, registry + `games.ts` entry, `RELAY_DEFAULT` + `relay` content key.
+- **Not tested on real devices** — see README "Untested".
+
 # Changelog
 
 ## Compatibility & reliability fixes (static review — not run)

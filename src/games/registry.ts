@@ -24,4 +24,5 @@ export const GAME_COMPONENTS: Record<string, ComponentType<GameProps>> = {
   mystery: load(() => import("@/games/mystery")),
   "emotion-voice": load(() => import("@/games/emotion-voice")),
   "category-rush": load(() => import("@/games/category-rush")),
+  "reverse-relay": load(() => import("@/games/reverse-relay")),
 };

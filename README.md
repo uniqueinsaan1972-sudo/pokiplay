@@ -1,7 +1,7 @@
 # POKIPLAY — Play. Laugh. Repeat.
 
 Social party-games app: Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Framer Motion · Lucide.
-White + glass + vibrant colour design, mobile-first (iPhone-style floating glass tab bar), 17 pages, 16 playable games.
+White + glass + vibrant colour design, mobile-first (iPhone-style floating glass tab bar), 17 pages, 17 playable games.
 
 ## Admin panel (`/admin`)
 Open `/admin`. First visit asks you to create an admin passcode (demo mode), then you get:
@@ -30,7 +30,7 @@ First launch: Splash → Onboarding → "Continue as guest" (or sign up; demo ve
 
 | Area | Status |
 |---|---|
-| 16 games, turns, timers, scoring, results, restart, achievements, stats | Real, fully playable (pass-and-play on one device) |
+| 17 games, turns, timers, scoring, results, restart, achievements, stats | Real, fully playable (pass-and-play on one device) |
 | Rooms / lobby (code, ready, host transfer, bots, join/leave toasts, spectators) | Real, live-synced across **tabs/windows of one browser** (localStorage + `storage` events). Open the invite link in a second tab to test. |
 | Auth (sign up, login, forgot, verify, profile setup) | Demo accounts stored on-device (SHA-256). With Supabase keys the same functions call `supabase.auth`. |
 | Friends, notifications, leaderboard rivals | Seeded demo data; your own points/stats are real |
@@ -56,8 +56,8 @@ src/
   app/            routes: (main) shell pages, (play) immersive gameplay/results, auth, onboarding
   components/     layout · navigation · buttons · cards (GameArt, GameCard…) · modals · animations · games/GameRunner
   features/       authentication · rooms · players
-  games/          16 independent modules (finger-picker … category-rush) + registry + shared hooks
-  config/         games.ts (all 16 definitions), theme.ts, achievements.ts
+  games/          17 independent modules (finger-picker … reverse-relay) + registry + shared hooks
+  config/         games.ts (all 17 definitions), theme.ts, achievements.ts
   lib/            store (state), sound (WebAudio sfx), speech, auth, supabase, utils
 supabase/schema.sql   tables, RLS and realtime for going live
 docs/POKIPLAY-all-screens.png   overview of every screen

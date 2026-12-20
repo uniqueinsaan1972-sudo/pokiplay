@@ -49,7 +49,7 @@ function Art({ i }: { i: number }) {
 
 const SLIDES = [
   { t: "Meet POKIPLAY", d: "Party games for friends — quick to start, hard to put down." },
-  { t: "Play creative challenges with friends", d: "16 mini-games: voice, brain, word, touch, party and battle." },
+  { t: "Play creative challenges with friends", d: "17 mini-games: voice, brain, word, touch, party and battle." },
   { t: "Create rooms, invite friends and compete", d: "Share a code, get everyone ready and climb the leaderboard." },
 ];
 

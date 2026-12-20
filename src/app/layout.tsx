@@ -10,7 +10,7 @@ import { Toaster } from "@/components/modals/Toaster";
 import { MotionRoot } from "@/components/animations/MotionRoot";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const DESCRIPTION = "Social party games to play with friends: rooms, challenges and 16 creative mini-games. Play. Laugh. Repeat.";
+const DESCRIPTION = "Social party games to play with friends: rooms, challenges and 17 creative mini-games. Play. Laugh. Repeat.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

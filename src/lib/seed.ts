@@ -26,7 +26,7 @@ export const SEED_NOTIFS: Notif[] = [
   { id: "n2", kind: "room", title: "Maya invited you to a room", body: "“Friday Night” · Reaction Race · code FRIDAY", at: now - 22 * 60e3, read: false, action: { label: "Join room", href: "/room/join?code=FRIDAY" } },
   { id: "n3", kind: "game", title: "Zayn beat your Word Chain score", body: "He scored 41 points last night. Rematch?", at: now - 3 * 3600e3, read: false, action: { label: "Play Word Chain", href: "/games/word-chain" } },
   { id: "n4", kind: "achievement", title: "Achievement unlocked: First Steps", body: "Finish your first game to earn this badge.", at: now - 26 * 3600e3, read: true },
-  { id: "n5", kind: "system", title: "Welcome to POKIPLAY", body: "Create a room, invite friends and play 16 mini-games.", at: now - 48 * 3600e3, read: true },
+  { id: "n5", kind: "system", title: "Welcome to POKIPLAY", body: "Create a room, invite friends and play 17 mini-games.", at: now - 48 * 3600e3, read: true },
 ];
 
 export const LEADERBOARD_SEED = [

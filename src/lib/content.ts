@@ -13,7 +13,7 @@ import type { GameMeta } from "@/types";
  */
 export type Content = {
   dares: string[]; phrases: string[]; tunes: Record<string, string>; twisters: string[]; starters: string[];
-  faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
+  relay: string[]; faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
   puzzles: [string, string][]; words: [string, string][]; riddles: D.Riddle[]; lines: string[];
   cats: [string, string][]; letters: string; emotionsOff: string[]; soundsOff: string[];
   rules: typeof D.RULES_DEFAULT; disabledGames: string[]; featuredGame: string;
@@ -21,7 +21,7 @@ export type Content = {
 export type ContentKey = keyof Content;
 
 export const DEFAULT_CONTENT: Content = {
-  dares: D.DARES_DEFAULT, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
+  dares: D.DARES_DEFAULT, relay: D.RELAY_DEFAULT, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
   faces: D.FACES_DEFAULT, filters: D.FILTERS_DEFAULT, stickers: D.STICKERS_DEFAULT, puzzles: D.PUZZLES_DEFAULT, words: D.WORDS_DEFAULT,
   riddles: D.MYSTERIES_DEFAULT, lines: D.LINES_DEFAULT, cats: D.CATS_DEFAULT, letters: D.LETTERS_DEFAULT, emotionsOff: [], soundsOff: [],
   rules: D.RULES_DEFAULT, disabledGames: [], featuredGame: "",
@@ -29,7 +29,7 @@ export const DEFAULT_CONTENT: Content = {
 
 /** Minimum number of items each list needs so the games keep working. */
 export const MIN: Partial<Record<ContentKey, number>> = {
-  dares: 3, phrases: 3, tunes: 4, twisters: 3, starters: 3, faces: 3, filters: 1, stickers: 3, puzzles: 5, words: 3, riddles: 2, lines: 3, cats: 3,
+  dares: 3, relay: 3, phrases: 3, tunes: 4, twisters: 3, starters: 3, faces: 3, filters: 1, stickers: 3, puzzles: 5, words: 3, riddles: 2, lines: 3, cats: 3,
 };
 export const RULE_LIMITS: Record<keyof typeof D.RULES_DEFAULT, [number, number]> = {
   clapEvery: [2, 9], jumpEvery: [2, 9], countSeconds: [10, 90], battleSeconds: [10, 90], chainSeconds: [5, 60],
@@ -42,7 +42,7 @@ const strs = (x: unknown): x is string[] => Array.isArray(x) && x.every(str);
 export function validate(key: ContentKey, v: unknown): boolean {
   const min = MIN[key] ?? 0;
   switch (key) {
-    case "dares": case "phrases": case "twisters": case "starters": case "faces": case "stickers": case "lines":
+    case "dares": case "relay": case "phrases": case "twisters": case "starters": case "faces": case "stickers": case "lines":
       return strs(v) && v.length >= min;
     case "puzzles": case "words": case "cats":
       return Array.isArray(v) && v.length >= min && v.every((p) => Array.isArray(p) && p.length === 2 && str(p[0]) && str(p[1]));
