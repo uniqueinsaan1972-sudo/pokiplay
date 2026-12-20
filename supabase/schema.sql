@@ -110,3 +110,17 @@ create policy "admin manages profiles" on profiles for all using (is_admin()) wi
 --                 and banned = (select banned from profiles where id = auth.uid()));
 -- Make yourself the first admin (run once in the SQL editor):
 --   update profiles set role = 'admin' where id = '<your auth user uuid>';
+
+-- ============================================================
+-- GAME IMAGES (admin uploads) — public bucket, admin-only writes
+-- Run once in the Supabase SQL editor.
+-- ============================================================
+insert into storage.buckets (id, name, public) values ('game-art', 'game-art', true) on conflict (id) do nothing;
+drop policy if exists "game art public read" on storage.objects;
+drop policy if exists "game art admin insert" on storage.objects;
+drop policy if exists "game art admin update" on storage.objects;
+drop policy if exists "game art admin delete" on storage.objects;
+create policy "game art public read" on storage.objects for select using (bucket_id = 'game-art');
+create policy "game art admin insert" on storage.objects for insert with check (bucket_id = 'game-art' and public.is_admin());
+create policy "game art admin update" on storage.objects for update using (bucket_id = 'game-art' and public.is_admin());
+create policy "game art admin delete" on storage.objects for delete using (bucket_id = 'game-art' and public.is_admin());

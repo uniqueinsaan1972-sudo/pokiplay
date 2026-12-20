@@ -1,4 +1,5 @@
 "use client";
+import { GameIcon } from "@/components/cards/GameIcon";
 import { useState } from "react";
 import Link from "next/link";
 import { Pencil, Settings as Cog, Trophy } from "lucide-react";
@@ -69,7 +70,7 @@ export default function Profile() {
         <SectionHeader title="Recent activity" />
         {stats.recent.length === 0 ? <div className="rounded-card bg-soft p-5"><p className="text-ink2">No games yet.</p><LinkButton href="/games" className="mt-3" size="sm">Play your first game</LinkButton></div> : (
           <ul className="space-y-2">{stats.recent.slice(0, 6).map((r, i) => { const g = gameById(r.gameId)!; return (
-            <li key={i} className="flex items-center gap-3 rounded-[20px] bg-soft p-3"><span className="emoji grid h-11 w-11 place-items-center rounded-xl bg-white text-[24px]">{g.emoji}</span>
+            <li key={i} className="flex items-center gap-3 rounded-[20px] bg-soft p-3"><GameIcon game={g} size={44} className="bg-white" />
               <div className="min-w-0 flex-1"><p className="truncate font-extrabold">{g.title}</p><p className="text-[13px] text-ink2">{timeAgo(r.at)} · {r.players} players</p></div>
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold">{r.rank === 1 && <Trophy className="h-3.5 w-3.5 text-orange" aria-hidden />}#{r.rank} · {r.score} pts</span></li>); })}</ul>
         )}

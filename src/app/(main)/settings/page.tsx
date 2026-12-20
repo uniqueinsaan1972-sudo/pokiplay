@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BadgeCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, LifeBuoy, LogOut, User, Shield, Bell, Volume2, Palette, Accessibility, KeyRound } from "lucide-react";
+import { ChevronRight, Code2, LifeBuoy, LogOut, User, Shield, Bell, Volume2, Palette, Accessibility, KeyRound } from "lucide-react";
 import { PageHeading } from "@/components/layout/AppShell";
 import { Segmented, Toggle, Field, inputCls } from "@/components/cards/ui";
 import { Modal } from "@/components/modals/Modal";
@@ -93,6 +93,7 @@ export default function Settings() {
 
       <Group title="Help and support" Icon={LifeBuoy}>
         <Link href="/about" className="flex items-center justify-between px-4 py-4 font-bold">About, FAQ & contact<ChevronRight className="h-5 w-5 text-ink2" /></Link>
+        <Link href="/developer" className="flex items-center justify-between px-4 py-4 font-bold"><span className="flex items-center gap-2"><Code2 className="h-4 w-4" aria-hidden />About the developer</span><ChevronRight className="h-5 w-5 text-ink2" /></Link>
       </Group>
 
       <Modal open={idOpen} onClose={() => setIdOpen(false)} title="Verify your identity">

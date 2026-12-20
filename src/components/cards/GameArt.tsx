@@ -3,6 +3,7 @@ import React from "react";
 import { ACCENTS } from "@/config/theme";
 import type { GameMeta } from "@/types";
 import { cn } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 
 /** Original per-game artwork: tinted scene + motif + 3D-ish emoji. Every game gets its own composition. */
 function Motif({ m, c }: { m: GameMeta["motif"]; c: string }) {
@@ -21,6 +22,14 @@ function Motif({ m, c }: { m: GameMeta["motif"]; c: string }) {
 
 export function GameArt({ game, className, ratio = "16/10", compact = false, rounded = "rounded-[22px]" }: { game: GameMeta; className?: string; ratio?: string; compact?: boolean; rounded?: string }) {
   const c = ACCENTS[game.color];
+  const art = useContent().art[game.id]; // admin-uploaded image replaces the emoji artwork
+  if (art) {
+    return (
+      <div className={cn("relative isolate w-full overflow-hidden bg-soft ring-1 ring-black/5", rounded, className)} style={{ aspectRatio: ratio }} role="img" aria-label={`${game.title} artwork`}>
+        <img src={art} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" />
+      </div>
+    );
+  }
   return (
     <div
       className={cn("relative isolate w-full overflow-hidden", rounded, className)}

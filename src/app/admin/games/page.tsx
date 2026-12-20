@@ -1,4 +1,5 @@
 "use client";
+import { GameIcon } from "@/components/cards/GameIcon";
 import React from "react";
 import { Star } from "lucide-react";
 import { Toggle } from "@/components/cards/ui";
@@ -29,7 +30,7 @@ export default function GamesAdmin() {
       <Card>
         <ul className="divide-y divide-line">{GAMES.map((g) => { const on = !off.includes(g.id); return (
           <li key={g.id} className="flex flex-wrap items-center gap-3 py-3">
-            <span className="emoji grid h-12 w-12 place-items-center rounded-2xl bg-soft text-[26px]">{g.emoji}</span>
+            <GameIcon game={g} size={48} rounded="rounded-2xl" className="bg-soft" />
             <div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-2 font-extrabold">{g.title}{c.featuredGame === g.id && <Badge tone="orange"><Star className="h-3 w-3" aria-hidden />Featured</Badge>}{!on && <Badge tone="coral">Hidden</Badge>}</p><p className="truncate text-[13.5px] text-ink2">{g.category} · {g.min}–{g.max} players</p></div>
             <button disabled={!on} onClick={() => feature(g.id, g.title)} className="rounded-full bg-surface px-3.5 py-2 text-[13px] font-bold hover:bg-[#e8ebf0] disabled:opacity-40">{c.featuredGame === g.id ? "Unfeature" : "Feature"}</button>
             <Toggle label={`${g.title} enabled`} checked={on} onChange={(v) => toggle(g.id, v, g.title)} />

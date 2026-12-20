@@ -13,7 +13,7 @@ import type { GameMeta } from "@/types";
  */
 export type Content = {
   dares: string[]; phrases: string[]; tunes: Record<string, string>; twisters: string[]; starters: string[];
-  relay: string[]; faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
+  relay: string[]; art: Record<string, string>; faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
   puzzles: [string, string][]; words: [string, string][]; riddles: D.Riddle[]; lines: string[];
   cats: [string, string][]; letters: string; emotionsOff: string[]; soundsOff: string[];
   rules: typeof D.RULES_DEFAULT; disabledGames: string[]; featuredGame: string;
@@ -21,7 +21,7 @@ export type Content = {
 export type ContentKey = keyof Content;
 
 export const DEFAULT_CONTENT: Content = {
-  dares: D.DARES_DEFAULT, relay: D.RELAY_DEFAULT, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
+  dares: D.DARES_DEFAULT, relay: D.RELAY_DEFAULT, art: {}, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
   faces: D.FACES_DEFAULT, filters: D.FILTERS_DEFAULT, stickers: D.STICKERS_DEFAULT, puzzles: D.PUZZLES_DEFAULT, words: D.WORDS_DEFAULT,
   riddles: D.MYSTERIES_DEFAULT, lines: D.LINES_DEFAULT, cats: D.CATS_DEFAULT, letters: D.LETTERS_DEFAULT, emotionsOff: [], soundsOff: [],
   rules: D.RULES_DEFAULT, disabledGames: [], featuredGame: "",
@@ -39,6 +39,14 @@ export const RULE_LIMITS: Record<keyof typeof D.RULES_DEFAULT, [number, number]>
 const str = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const strs = (x: unknown): x is string[] => Array.isArray(x) && x.every(str);
 
+/** Game image sources we accept: a compressed data URL (Demo Mode), an https URL (Supabase Storage / CDN) or a /public path. */
+export const validArtUrl = (u: unknown): u is string =>
+  typeof u === "string" && (
+    (/^data:image\/(webp|jpeg|png);base64,/.test(u) && u.length <= 700_000) ||
+    (/^https:\/\//.test(u) && u.length <= 600) ||
+    (/^\/[\w\-./]+\.(webp|jpe?g|png)$/.test(u) && u.length <= 200)
+  );
+
 export function validate(key: ContentKey, v: unknown): boolean {
   const min = MIN[key] ?? 0;
   switch (key) {
@@ -49,6 +57,7 @@ export function validate(key: ContentKey, v: unknown): boolean {
     case "filters": return Array.isArray(v) && v.length >= min && v.every((f) => f && str(f.id) && str(f.css));
     case "tunes": return !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length >= min && Object.entries(v as Record<string, unknown>).every(([k, n]) => str(k) && str(n) && validTune(n as string));
     case "riddles": return Array.isArray(v) && v.length >= min && v.every((r) => r && strs(r.a) && r.a.length > 0 && Array.isArray(r.hints) && r.hints.length === 3 && r.hints.every(str) && str(r.emoji));
+    case "art": return !!v && typeof v === "object" && !Array.isArray(v) && Object.entries(v as Record<string, unknown>).every(([id, u]) => GAMES.some((g) => g.id === id) && validArtUrl(u));
     case "letters": return typeof v === "string" && /^[A-Za-z]{5,26}$/.test(v);
     case "emotionsOff": return Array.isArray(v) && v.length < D.EMOTION_IDS.length && v.every((x) => typeof x === "string");
     case "soundsOff": return Array.isArray(v) && v.length <= D.SOUND_IDS.length - 4 && v.every((x) => typeof x === "string");

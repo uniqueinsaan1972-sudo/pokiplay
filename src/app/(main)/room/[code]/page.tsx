@@ -1,4 +1,5 @@
 "use client";
+import { GameIcon } from "@/components/cards/GameIcon";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -172,7 +173,7 @@ export default function Lobby() {
         <ul className="grid gap-2">
           {GAMES.map((g) => (
             <li key={g.id}><button onClick={() => { update((r) => ({ ...r, gameId: g.id, rounds: g.rounds, maxPlayers: Math.min(Math.max(r.maxPlayers, g.min), g.max) })); setPickGame(false); }} className={cn("flex w-full items-center gap-3 rounded-2xl p-2.5 text-left active:scale-[0.98]", g.id === room.gameId ? "bg-brand-tint ring-2 ring-brand" : "bg-soft")}>
-              <span className="emoji grid h-11 w-11 place-items-center rounded-xl bg-white text-[24px]">{g.emoji}</span><span className="flex-1 font-extrabold">{g.title}</span><span className="text-[12.5px] text-ink2">{g.min}–{g.max}</span></button></li>
+              <GameIcon game={g} size={44} className="bg-white" /><span className="flex-1 font-extrabold">{g.title}</span><span className="text-[12.5px] text-ink2">{g.min}–{g.max}</span></button></li>
           ))}
         </ul>
       </Modal>

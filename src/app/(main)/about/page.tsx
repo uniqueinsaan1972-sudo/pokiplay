@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, Send } from "lucide-react";
+import { ChevronDown, ChevronRight, Send } from "lucide-react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageHeading } from "@/components/layout/AppShell";
 import { Mascot } from "@/components/cards/Logo";
+import { DevMonogram } from "@/components/cards/DevMonogram";
+import { DEVELOPER } from "@/config/developer";
 import { Button } from "@/components/buttons/Button";
 import { Field, inputCls } from "@/components/cards/ui";
 import { toast } from "@/lib/toast";
@@ -28,7 +31,7 @@ export default function About() {
         <Mascot mood="blush" size={170} className="drop-shadow-[0_14px_18px_rgba(15,168,152,.3)]" />
         <h2 className="mt-4 text-[28px] font-extrabold">POKIPLAY</h2>
         <p className="text-[13px] font-extrabold tracking-[0.25em] text-ink2">PLAY. LAUGH. REPEAT.</p>
-        <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink2">A place where friends come together, play creative mini-games, compete in challenges and make memorable moments. 16 games, one room code, zero setup.</p>
+        <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink2">A place where friends come together, play creative mini-games, compete in challenges and make memorable moments. 17 games, one room code, zero setup.</p>
       </section>
 
       <section aria-labelledby="faq"><h2 id="faq" className="mb-3 text-[26px] font-extrabold">Frequently asked questions</h2>
@@ -39,12 +42,20 @@ export default function About() {
           </li>))}</ul>
       </section>
 
-      <section aria-labelledby="contact"><h2 id="contact" className="mb-3 text-[26px] font-extrabold">Contact support</h2>
+      <section id="contact" className="scroll-mt-24" aria-labelledby="contact-h"><h2 id="contact-h" className="mb-3 text-[26px] font-extrabold">Contact support</h2>
         <form className="space-y-3 rounded-card bg-soft p-5" onSubmit={(e) => { e.preventDefault(); const mail = `mailto:support@pokiplay.app?subject=${encodeURIComponent("POKIPLAY support")}&body=${encodeURIComponent(msg.text + "\n\nFrom: " + msg.email)}`; window.location.href = mail; toast("Opening your email app…", "✉️"); }}>
           <Field label="Your email"><input required type="email" className={`${inputCls} bg-white`} value={msg.email} onChange={(e) => setMsg({ ...msg, email: e.target.value })} /></Field>
           <Field label="How can we help?"><textarea required className={cn(inputCls, "h-28 resize-none bg-white py-3")} value={msg.text} onChange={(e) => setMsg({ ...msg, text: e.target.value })} /></Field>
           <Button type="submit" icon={<Send className="h-4 w-4" />}>Send message</Button>
         </form>
+      </section>
+
+      <section aria-labelledby="dev"><h2 id="dev" className="mb-3 text-[26px] font-extrabold">About the developer</h2>
+        <Link href="/developer" className="flex items-center gap-4 rounded-card bg-soft p-5 transition hover:-translate-y-0.5 active:scale-[0.99]">
+          <DevMonogram size={64} className="shrink-0" />
+          <div className="min-w-0 flex-1"><p className="text-[19px] font-extrabold">{DEVELOPER.name}</p><p className="text-[14.5px] font-semibold text-ink2">{DEVELOPER.role}</p><p className="mt-1 text-[14px] leading-snug text-ink2">{DEVELOPER.blurb}</p></div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-ink2" aria-hidden />
+        </Link>
       </section>
 
       <section id="privacy" className="scroll-mt-24"><h2 className="mb-3 text-[26px] font-extrabold">Privacy policy</h2>

@@ -1,4 +1,5 @@
 "use client";
+import { GameIcon } from "@/components/cards/GameIcon";
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { Download, ExternalLink, Upload } from "lucide-react";
@@ -11,6 +12,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { FilterEditor, LettersEditor, PairList, RiddleEditor, RulesEditor, StringList, ToggleSet, TuneEditor } from "@/features/admin/ContentEditors";
 import { Badge, PageTitle } from "@/features/admin/ui";
+import { ArtEditor } from "@/features/admin/ArtEditor";
 import { download } from "@/features/admin/util";
 
 const KEYS: Record<string, ContentKey[]> = {
@@ -68,14 +70,15 @@ export default function ContentPage() {
           <ul className="hidden max-h-[calc(100dvh-8rem)] space-y-1 overflow-y-auto rounded-[22px] border border-line bg-white p-2 lg:block">
             {GAMES.map((x) => (
               <li key={x.id}><button onClick={() => setSel(x.id)} aria-current={sel === x.id} className={cn("flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition", sel === x.id ? "bg-ink text-white" : "hover:bg-surface")}>
-                <span className="emoji text-[20px]">{x.emoji}</span><span className="flex-1 truncate text-[14.5px] font-bold">{x.title}</span>
+                <GameIcon game={x} size={28} rounded="rounded-lg" /><span className="flex-1 truncate text-[14.5px] font-bold">{x.title}</span>
                 {customised(x.id) && <span className="h-2 w-2 rounded-full bg-brand" title="Customised" />}</button></li>))}
           </ul>
         </div>
         <div className="min-w-0 space-y-5">
-          <div className="flex flex-wrap items-center gap-3 rounded-[22px] border border-line bg-white p-4"><span className="emoji text-[34px]">{g.emoji}</span>
+          <div className="flex flex-wrap items-center gap-3 rounded-[22px] border border-line bg-white p-4"><GameIcon game={g} size={52} rounded="rounded-2xl" className="bg-soft" />
             <div className="min-w-0 flex-1"><h2 className="text-[20px] font-extrabold">{g.title}</h2><p className="text-[14px] text-ink2">{g.tagline}</p></div>
             <Link href={`/games/${g.id}`} target="_blank" className="inline-flex items-center gap-1.5 text-[14px] font-bold text-ink2 hover:text-ink">Preview <ExternalLink className="h-4 w-4" aria-hidden /></Link></div>
+          <ArtEditor game={g} />
           {(KEYS[sel] ?? []).length === 0 ? <div className="rounded-[22px] border border-dashed border-line bg-white p-8 text-center"><p className="font-extrabold">Nothing to edit here</p><p className="mt-1 text-[14px] text-ink2">{g.title} generates everything on its own, so there's no data to manage. You can still switch it on or off under <Link className="font-bold underline" href="/admin/games">Games</Link>.</p><Badge className="mt-3" tone="brand">Auto-generated</Badge></div> : <Editors id={sel} />}
         </div>
       </div>

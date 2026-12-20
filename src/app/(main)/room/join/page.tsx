@@ -1,4 +1,5 @@
 "use client";
+import { GameIcon } from "@/components/cards/GameIcon";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ClipboardPaste, Globe2, Users } from "lucide-react";
@@ -85,7 +86,7 @@ function JoinRoom() {
         ) : (
           <ul className="space-y-2">{publicRooms.map((r) => { const g = gameById(r.gameId)!; return (
             <li key={r.code}><button onClick={() => { setCode(r.code); join(r.code); }} className="flex w-full items-center gap-3 rounded-[20px] bg-soft p-3 text-left transition active:scale-[0.98]">
-              <span className="emoji grid h-12 w-12 place-items-center rounded-2xl bg-white text-[26px]">{g.emoji}</span>
+              <GameIcon game={g} size={48} rounded="rounded-2xl" className="bg-white" />
               <span className="min-w-0 flex-1"><span className="block truncate font-extrabold">{r.name}</span><span className="block text-[13px] text-ink2">{g.title}</span></span>
               <span className="inline-flex items-center gap-1 text-[13px] font-bold"><Users className="h-4 w-4" />{r.players.length}/{r.maxPlayers}</span>
             </button></li>); })}</ul>

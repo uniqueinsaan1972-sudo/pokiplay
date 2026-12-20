@@ -75,3 +75,10 @@ Manrope (headings), Inter (body), JetBrains Mono (timers) are bundled via Fontso
 - Illustrations are original CSS/SVG + emoji compositions, not commissioned 3D art. Drop in your own images by replacing `GameArt`.
 - Privacy Policy / Terms are starter text — have them reviewed before launch.
 - Real-time play across different phones requires the Supabase step above.
+
+
+## Admin: game images
+Admin → Content → choose a game → **Game image**. Recommended 1600×1000 px (16:10), PNG/JPG/WebP. With Supabase, run the "GAME IMAGES" block at the end of `supabase/schema.sql` once (creates the public `game-art` bucket with admin-only writes). In Demo Mode images are saved in that browser only.
+
+## About the developer
+Edit `src/config/developer.ts` (name, story, thanks, social links). Page: `/developer`.
