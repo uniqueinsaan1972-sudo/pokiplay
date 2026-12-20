@@ -75,7 +75,7 @@ export default function ContentPage() {
           <div className="flex flex-wrap items-center gap-3 rounded-[22px] border border-line bg-white p-4"><span className="emoji text-[34px]">{g.emoji}</span>
             <div className="min-w-0 flex-1"><h2 className="text-[20px] font-extrabold">{g.title}</h2><p className="text-[14px] text-ink2">{g.tagline}</p></div>
             <Link href={`/games/${g.id}`} target="_blank" className="inline-flex items-center gap-1.5 text-[14px] font-bold text-ink2 hover:text-ink">Preview <ExternalLink className="h-4 w-4" aria-hidden /></Link></div>
-          {(KEYS[sel] ?? []).length === 0 ? <div className="rounded-[22px] border border-dashed border-line bg-white p-8 text-center"><p className="font-extrabold">Nothing to edit here</p><p className="mt-1 text-[14px] text-ink2">{g.title} generates everything on its own, so there's no data to manage. You can still switch it on or off under <Link className="font-bold underline" href="/admin/games">Games</Link>.</p><Badge className="mt-3" tone="lime">Auto-generated</Badge></div> : <Editors id={sel} />}
+          {(KEYS[sel] ?? []).length === 0 ? <div className="rounded-[22px] border border-dashed border-line bg-white p-8 text-center"><p className="font-extrabold">Nothing to edit here</p><p className="mt-1 text-[14px] text-ink2">{g.title} generates everything on its own, so there's no data to manage. You can still switch it on or off under <Link className="font-bold underline" href="/admin/games">Games</Link>.</p><Badge className="mt-3" tone="aqua">Auto-generated</Badge></div> : <Editors id={sel} />}
         </div>
       </div>
     </div>
