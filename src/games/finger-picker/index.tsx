@@ -7,16 +7,10 @@ import { TurnDone } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { pick } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const DARES = [
-  "Do your best impression of a chicken for 10 seconds.", "Speak in a robot voice until your next turn.", "Show the last photo in your gallery (or invent a story about it).",
-  "Sing the chorus of any song, off-key on purpose.", "Do 10 jumping jacks while saying the alphabet.", "Let the group pick an emoji — act it out.",
-  "Compliment every player in a different accent.", "Talk without closing your mouth for 15 seconds.", "Balance something on your head for 20 seconds.",
-  "Tell a two-sentence horror story about a sandwich.", "Dance like nobody's watching (everyone is watching).", "Make up a 10-second rap about the person on your left.",
-  "Walk like a penguin to the other side of the room.", "Say a tongue twister three times fast.", "Pretend to be a news anchor reporting on your own snack.",
-];
 
 type F = { x: number; y: number };
 
@@ -28,7 +22,8 @@ export default function FingerPicker({ ctx, game }: { ctx: GameCtx; game: GameMe
   const [count, setCount] = useState(3);
   const [chosen, setChosen] = useState<number | null>(null);
   const [owner, setOwner] = useState(ctx.players[0]);
-  const [dare] = useState(() => pick(DARES));
+  const content = useContent();
+  const [dare] = useState(() => pick(content.dares));
   const [pts, setPts] = useState(0);
   const ids = Object.keys(fingers).map(Number);
   const n = ids.length;
@@ -58,7 +53,8 @@ export default function FingerPicker({ ctx, game }: { ctx: GameCtx; game: GameMe
   }, [phase, count, ctx.paused]);
   useEffect(() => { if (phase === "picked") { const t = setTimeout(() => setPhase("dare"), 1400); return () => clearTimeout(t); } }, [phase]);
 
-  const addTestFinger = () => { const r = area.current!.getBoundingClientRect(); setFingers((f) => ({ ...f, [1000 + Object.keys(f).length]: { x: 60 + Math.random() * (r.width - 120), y: 60 + Math.random() * (r.height - 120) } })); };
+  const virtualId = useRef(100000);
+  const addTestFinger = () => { const r = area.current!.getBoundingClientRect(); setFingers((f) => ({ ...f, [virtualId.current++]: { x: 60 + Math.random() * (r.width - 120), y: 60 + Math.random() * (r.height - 120) } })); };
 
   if (phase === "done") return <TurnDone points={pts} title={pts ? "Dare completed!" : "Dare skipped"} onNext={ctx.finishTurn} last={ctx.turn + 1 >= ctx.totalTurns} emoji="😈" />;
 
@@ -85,10 +81,10 @@ export default function FingerPicker({ ctx, game }: { ctx: GameCtx; game: GameMe
           const f = fingers[id]; const win = chosen === id; const lose = chosen !== null && !win;
           return <motion.span key={id} initial={{ scale: 0 }} animate={{ scale: win ? 1.8 : lose ? 0.5 : 1, opacity: lose ? 0.15 : 1 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}
             className="pointer-events-none absolute grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-heading text-[22px] font-extrabold shadow-lift"
-            style={{ left: f.x, top: f.y, background: [c.solid, "#FF6B72", "#9875FF", "#FF9C43", "#4388FF", "#B9F500"][i % 6], color: "#17191D" }}>{(i % ctx.players.length) + 1}</motion.span>;
+            style={{ left: f.x, top: f.y, background: [c.solid, "#FF6B72", "#9875FF", "#FF9C43", "#4388FF", "#FFD60A"][i % 6], color: "#17191D" }}>{(i % ctx.players.length) + 1}</motion.span>;
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between text-[14px] font-semibold text-ink2"><span>{n} finger{n === 1 ? "" : "s"} down</span><button onClick={addTestFinger} className="rounded-full bg-white px-3.5 py-2 font-extrabold text-ink shadow-card active:scale-95">+ Add test finger</button></div>
+      <div className="mt-3 flex items-center justify-between text-[14px] font-semibold text-ink2"><span>{n} finger{n === 1 ? "" : "s"} down</span><button onClick={addTestFinger} className="rounded-full bg-white px-3.5 py-2 font-extrabold text-ink shadow-card active:scale-95">+ Add a finger (no touchscreen)</button></div>
       <p className="mt-1 text-[12.5px] text-ink2">Fingers map to players in order: {ctx.players.map((p, i) => `${i + 1}=${p.name}`).join(", ")}</p>
     </div>
   );

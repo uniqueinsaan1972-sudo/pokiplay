@@ -9,7 +9,7 @@ import { GameArt } from "@/components/cards/GameArt";
 import { Field, SectionHeader, inputCls } from "@/components/cards/ui";
 import { ACHIEVEMENTS } from "@/config/achievements";
 import { gameById } from "@/config/games";
-import { AVATAR_COLORS, AVATAR_EMOJIS } from "@/config/theme";
+import { ACCENTS, AVATAR_COLORS, AVATAR_EMOJIS } from "@/config/theme";
 import { useApp } from "@/lib/store";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import type { AvatarSpec } from "@/types";
@@ -20,21 +20,21 @@ export default function Profile() {
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
-  const [av, setAv] = useState<AvatarSpec>({ emoji: "😎", color: "lime" });
+  const [av, setAv] = useState<AvatarSpec>({ emoji: "😎", color: "brand" });
   if (!user) return null;
   const open = () => { setName(user.username); setBio(user.bio); setAv(user.avatar); setEdit(true); };
   const favs = user.favourites.map(gameById).filter(Boolean);
   const winRate = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
 
   const tiles = [
-    { l: "Games played", v: stats.played, bg: "#E4EEFF" }, { l: "Wins", v: stats.wins, bg: "#F0FFB8" },
+    { l: "Games played", v: stats.played, bg: "#E4EEFF" }, { l: "Wins", v: stats.wins, bg: "#D9FAF6" },
     { l: "Win rate", v: `${winRate}%`, bg: "#FFEEDB" }, { l: "Achievements", v: `${stats.achievements.length}/${ACHIEVEMENTS.length}`, bg: "#EEE8FF" },
   ];
 
   return (
     <div className="mx-auto max-w-4xl space-y-9">
       <section className="relative overflow-hidden rounded-[32px] bg-soft p-6 text-center md:p-10">
-        <div className="pointer-events-none absolute -top-16 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-lime/50 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -top-16 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-brand/50 blur-3xl" aria-hidden />
         <div className="absolute right-4 top-4 flex gap-1"><IconButton label="Edit profile" onClick={open} className="bg-white shadow-card"><Pencil className="h-5 w-5" /></IconButton><Link href="/settings" aria-label="Settings" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-card transition active:scale-90"><Cog className="h-5 w-5" /></Link></div>
         <div className="relative grid place-items-center"><Avatar avatar={user.avatar} size={112} ring /></div>
         <h1 className="relative mt-4 text-[32px] font-extrabold">{user.username}</h1>
@@ -78,7 +78,7 @@ export default function Profile() {
       <Modal open={edit} onClose={() => setEdit(false)} title="Edit profile">
         <div className="mb-4 grid place-items-center"><Avatar avatar={av} size={88} ring /></div>
         <div className="mb-3 grid grid-cols-8 gap-1.5">{AVATAR_EMOJIS.map((e) => <button key={e} aria-label={e} onClick={() => setAv({ ...av, emoji: e })} className={cn("emoji grid aspect-square place-items-center rounded-xl text-[20px]", av.emoji === e ? "bg-ink/10 ring-2 ring-ink" : "bg-surface")}>{e}</button>)}</div>
-        <div className="mb-5 flex justify-center gap-3">{AVATAR_COLORS.map((c) => <button key={c} aria-label={c} onClick={() => setAv({ ...av, color: c })} className={cn("h-8 w-8 rounded-full", av.color === c && "ring-2 ring-ink ring-offset-2")} style={{ background: { lime: "#B9F500", blue: "#4388FF", coral: "#FF6B72", orange: "#FF9C43", violet: "#9875FF", aqua: "#45D9CE" }[c] }} />)}</div>
+        <div className="mb-5 flex justify-center gap-3">{AVATAR_COLORS.map((c) => <button key={c} aria-label={c} onClick={() => setAv({ ...av, color: c })} className={cn("h-8 w-8 rounded-full", av.color === c && "ring-2 ring-ink ring-offset-2")} style={{ background: ACCENTS[c].solid }} />)}</div>
         <div className="space-y-3">
           <Field label="Username"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={16} /></Field>
           <Field label="Bio" hint={`${bio.length}/80`}><textarea className={cn(inputCls, "h-24 resize-none py-3")} value={bio} onChange={(e) => setBio(e.target.value.slice(0, 80))} /></Field>

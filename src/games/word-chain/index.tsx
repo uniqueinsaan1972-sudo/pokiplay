@@ -7,15 +7,17 @@ import { TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { pick } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const STARTERS = ["apple", "planet", "tiger", "rocket", "garden", "melody", "pirate", "jungle", "coffee", "thunder"];
 
 export default function WordChain({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
+  const content = useContent();
+  const SEC = content.rules.chainSeconds;
   const mem = ctx.memory as { chain?: string[] };
-  if (!mem.chain) mem.chain = [pick(STARTERS)];
+  if (!mem.chain) mem.chain = [pick(content.starters)];
   const chain = mem.chain;
   const last = chain[chain.length - 1];
   const need = last[last.length - 1];
@@ -27,7 +29,7 @@ export default function WordChain({ ctx, game }: { ctx: GameCtx; game: GameMeta 
   useEffect(() => { input.current?.focus(); }, []);
 
   const lose = (msg: string) => { ctx.award(ctx.player.id, 0, msg); setRes({ pts: 0, msg }); sfx.bad(); };
-  const left = useCountdown(ctx, 15, !res && !checking, () => lose("Time ran out"));
+  const left = useCountdown(ctx, SEC, !res && !checking, () => lose("Time ran out"));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +69,7 @@ export default function WordChain({ ctx, game }: { ctx: GameCtx; game: GameMeta 
         <AnimatePresence>{err && <motion.p initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="text-center text-[14px] font-bold text-[#D6343C]">{err}</motion.p>}</AnimatePresence>
         <Button type="submit" size="lg" full loading={checking} style={{ background: c.solid, color: c.ink }}>Add word</Button>
       </form>
-      <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden><motion.div className="h-full" style={{ background: left <= 5 ? "#FF6B72" : c.solid }} animate={{ width: `${(left / 15) * 100}%` }} transition={{ ease: "linear", duration: 1 }} /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden><motion.div className="h-full" style={{ background: left <= 5 ? "#FF6B72" : c.solid }} animate={{ width: `${(left / SEC) * 100}%` }} transition={{ ease: "linear", duration: 1 }} /></div>
     </div>
   );
 }

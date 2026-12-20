@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChevronDown, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { PageHeading } from "@/components/layout/AppShell";
-import { LogoMark } from "@/components/cards/Logo";
+import { Mascot } from "@/components/cards/Logo";
 import { Button } from "@/components/buttons/Button";
 import { Field, inputCls } from "@/components/cards/ui";
 import { toast } from "@/lib/toast";
@@ -25,7 +25,7 @@ export default function About() {
     <div className="mx-auto max-w-3xl space-y-10">
       <PageHeading title="About & support" back />
       <section className="grid place-items-center rounded-[32px] bg-soft p-8 text-center">
-        <LogoMark size={80} className="drop-shadow-[0_14px_18px_rgba(140,191,0,.4)]" />
+        <Mascot mood="blush" size={170} className="drop-shadow-[0_14px_18px_rgba(15,168,152,.3)]" />
         <h2 className="mt-4 text-[28px] font-extrabold">POKIPLAY</h2>
         <p className="text-[13px] font-extrabold tracking-[0.25em] text-ink2">PLAY. LAUGH. REPEAT.</p>
         <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink2">A place where friends come together, play creative mini-games, compete in challenges and make memorable moments. 16 games, one room code, zero setup.</p>

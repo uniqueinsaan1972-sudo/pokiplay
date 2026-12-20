@@ -8,6 +8,7 @@ import { configureSound } from "@/lib/sound";
 import { uid } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { gameById } from "@/config/games";
+import { banText, getActiveBan, syncStats, upsertFromApp, userKey } from "@/lib/moderation";
 
 type State = {
   ready: boolean;
@@ -95,11 +96,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem(KEY, JSON.stringify(persist)); } catch { /* quota */ }
   }, [state]);
 
+  // Moderation: register the player for the admin panel and enforce bans (checked on change, every 8s and across tabs)
+  const uEmail = state.user?.email, uName = state.user?.username;
+  useEffect(() => {
+    if (!state.ready || !uEmail || !uName) return;
+    const key = userKey(uEmail, uName);
+    const check = () => {
+      const ban = getActiveBan(key);
+      if (!ban) return;
+      try { sessionStorage.setItem("pokiplay.banmsg", banText(ban)); } catch { /* ignore */ }
+      dispatch({ t: "set", p: { user: null, session: null } });
+      window.location.href = "/auth/login";
+    };
+    upsertFromApp({ email: uEmail, username: uName, avatar: state.user!.avatar, emailVerified: state.user!.verified });
+    check();
+    const id = setInterval(check, 8000);
+    window.addEventListener("storage", check);
+    return () => { clearInterval(id); window.removeEventListener("storage", check); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ready, uEmail, uName]);
+
   // apply settings to the document
   const st = state.settings;
   useEffect(() => {
     configureSound({ sound: st.sound, haptics: st.haptics, volume: st.volume });
-    const a = ACCENTS[st.accent];
+    const a = ACCENTS[st.accent] ?? ACCENTS.brand;
     const r = document.documentElement;
     r.style.setProperty("--accent", a.solid);
     r.style.setProperty("--accent-ink", a.ink);
@@ -117,7 +138,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         onboarded: true,
         user: {
           id: "me", username: u.username, email: u.email, bio: "Here to play, laugh and repeat.",
-          avatar: { emoji: "😎", color: "lime" }, joined: new Date().toISOString(), favourites: ["reaction-race"], verified: u.verified ?? true,
+          avatar: { emoji: "😎", color: "brand" }, joined: new Date().toISOString(), favourites: ["reaction-race"], verified: u.verified ?? true,
         },
       },
     });
@@ -159,8 +180,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (g) notifs.push({ id: uid("n"), kind: "game", title: `${g.title} finished`, body: iWon ? `You won with ${myScore} points!` : `You finished #${rank} with ${myScore} points.`, at: Date.now(), read: false });
     const result: GameResult = { ...r, newAchievements: fresh.map((a) => a.id) };
     dispatch({ t: "result", result, stats, notifs });
+    if (state.user) syncStats(userKey(state.user.email, state.user.username), { played: stats.played, wins: stats.wins, points: stats.points });
     return result;
-  }, [state.stats]);
+  }, [state.stats, state.user]);
 
   const markRead = useCallback((id: string, read = true) => dispatch({ t: "set", p: { notifs: state.notifs.map((n) => (n.id === id ? { ...n, read } : n)) } }), [state.notifs]);
   const markAllRead = useCallback(() => dispatch({ t: "set", p: { notifs: state.notifs.map((n) => ({ ...n, read: true })) } }), [state.notifs]);

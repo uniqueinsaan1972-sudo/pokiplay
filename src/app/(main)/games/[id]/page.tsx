@@ -9,6 +9,7 @@ import { PageHeading } from "@/components/layout/AppShell";
 import { PlayerSetupModal } from "@/features/players/PlayerSetupModal";
 import { ACCENTS } from "@/config/theme";
 import { gameById } from "@/config/games";
+import { useContent } from "@/lib/content";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,12 @@ export default function GameDetails() {
   const game = gameById(id);
   const { user, toggleFavourite, stats } = useApp();
   const [open, setOpen] = useState(false);
+  const content = useContent();
   if (!game) notFound();
+  if (content.disabledGames.includes(game.id)) return (
+    <div className="mx-auto max-w-md py-16 text-center"><div className="emoji text-[56px]">🚧</div><h1 className="mt-3 font-display text-[24px] font-extrabold">{game.title} is taking a break</h1>
+      <p className="mt-2 text-ink2">This game is temporarily unavailable. Pick another one while we fix it up.</p><div className="mt-5"><LinkButton href="/games">Browse games</LinkButton></div></div>
+  );
   const c = ACCENTS[game.color];
   const fav = user?.favourites.includes(game.id);
   const s = stats.perGame[game.id];
@@ -48,7 +54,7 @@ export default function GameDetails() {
           <div className="mt-5 flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-[14px] font-bold"><Users className="h-4 w-4" aria-hidden />{game.min === game.max ? game.min : `${game.min}–${game.max}`} players</span>
             <span className="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-[14px] font-bold"><Clock className="h-4 w-4" aria-hidden />~{game.minutes} min</span>
-            {s && <span className="inline-flex items-center gap-2 rounded-full bg-lime-tint px-4 py-2 text-[14px] font-bold">Best {s.best} pts</span>}
+            {s && <span className="inline-flex items-center gap-2 rounded-full bg-brand-tint px-4 py-2 text-[14px] font-bold">Best {s.best} pts</span>}
           </div>
 
           <h2 className="mb-3 mt-8 text-[22px] font-extrabold">How to play</h2>

@@ -9,18 +9,15 @@ import { ACCENTS } from "@/config/theme";
 import { listen, speak, speechRecognitionSupported, speechSynthesisSupported } from "@/lib/speech";
 import { pick, similarity } from "@/lib/utils";
 import { sfx } from "@/lib/sound";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const PHRASES = [
-  "The purple penguin plays piano at midnight", "Banana pancakes make my mondays magnificent", "Please tell the llama I said hello",
-  "My robot butler burned the breakfast again", "Seven silly squirrels stole my sandwich", "Who let the cat drive the school bus",
-  "Dinosaurs definitely deserve dessert", "I would like a thousand tiny tacos", "The wizard forgot his wifi password",
-];
 
 export default function AIVoiceCopy({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [phrase] = useState(() => pick(PHRASES));
+  const content = useContent();
+  const [phrase] = useState(() => pick(content.phrases));
   const [voice] = useState(() => ({ pitch: 0.4 + Math.random() * 1.6, rate: 0.8 + Math.random() * 0.6, voice: Math.floor(Math.random() * 6) }));
   const [step, setStep] = useState<"intro" | "gate" | "rec" | "manual" | "done">("intro");
   const [heard, setHeard] = useState("");

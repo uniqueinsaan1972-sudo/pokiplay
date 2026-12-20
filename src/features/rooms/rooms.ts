@@ -25,14 +25,20 @@ export function saveRoom(room: Room) {
 export function deleteRoom(code: string) {
   try { localStorage.removeItem(PREFIX + code); } catch { /* noop */ }
 }
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export function listPublicRooms(): Room[] {
   const out: Room[] = [];
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith(PREFIX)) continue;
-      const r = JSON.parse(localStorage.getItem(k) || "null") as Room | null;
-      if (r && r.isPublic && r.status === "lobby" && r.players.some((p) => Date.now() - p.lastSeen < 30000)) out.push(r);
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PREFIX)) keys.push(k); }
+    for (const k of keys) {
+      try { // one corrupt entry must not hide every room
+        const r = JSON.parse(localStorage.getItem(k) || "null") as Room | null;
+        if (!r || !Array.isArray(r.players)) { localStorage.removeItem(k); continue; }
+        const lastSeen = Math.max(0, ...r.players.map((p) => p.lastSeen || 0));
+        if (Date.now() - lastSeen > ROOM_TTL_MS) { localStorage.removeItem(k); continue; } // expire abandoned rooms
+        if (r.isPublic && r.status === "lobby" && r.players.some((p) => Date.now() - p.lastSeen < 30000)) out.push(r);
+      } catch { try { localStorage.removeItem(k); } catch { /* noop */ } }
     }
   } catch { /* noop */ }
   return out;
@@ -47,7 +53,8 @@ export function useRoom(code: string) {
   useEffect(() => {
     setRoom(loadRoom(code)); setLoaded(true);
     const on = (e: StorageEvent) => {
-      if (e.key === PREFIX + code) setRoom(e.newValue ? (JSON.parse(e.newValue) as Room) : null);
+      if (e.key !== PREFIX + code) return;
+      try { setRoom(e.newValue ? (JSON.parse(e.newValue) as Room) : null); } catch { /* ignore a corrupt write */ }
     };
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);

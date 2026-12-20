@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { GameRunner } from "@/components/games/GameRunner";
 import { gameById } from "@/config/games";
+import { useContent } from "@/lib/content";
 import { useApp } from "@/lib/store";
 
 // Pass-and-play session on one device
@@ -11,6 +12,8 @@ export default function PlayLocal() {
   const game = gameById(gameId);
   const { session, recordResult } = useApp();
   const router = useRouter();
+  const off = useContent().disabledGames.includes(gameId);
+  useEffect(() => { if (off) router.replace(`/games/${gameId}`); }, [off, gameId, router]);
   const valid = !!session && session.gameId === gameId;
 
   useEffect(() => { if (!valid && game) router.replace(`/games/${gameId}`); }, [valid, game, gameId, router]);

@@ -6,23 +6,28 @@ import { FeaturedCard, GameCard, GameRow } from "@/components/cards/GameCard";
 import { GameArt } from "@/components/cards/GameArt";
 import { Avatar } from "@/components/cards/Avatar";
 import { SectionHeader } from "@/components/cards/ui";
-import { GAMES, gameById, popularGames } from "@/config/games";
+import { GAMES as ALL_GAMES, gameById, popularGames as allPopular } from "@/config/games";
+import { useContent, useEnabledGames } from "@/lib/content";
+
 import { useApp } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 
 // PAGE 04 — Home dashboard
 export default function HomePage() {
   const { user, stats, friends } = useApp();
+  const GAMES = useEnabledGames();
+  const content = useContent();
+  const popularGames = () => allPopular().filter((g) => GAMES.includes(g));
   const day = Math.floor(Date.now() / 86400000);
-  const featured = GAMES[day % GAMES.length];
-  const continueList = (stats.recent.length ? stats.recent.map((r) => gameById(r.gameId)!).filter(Boolean) : [GAMES[12], GAMES[4], GAMES[8], GAMES[1]]).filter((g, i, a) => a.indexOf(g) === i).slice(0, 6);
+  const featured = GAMES.find((g) => g.id === content.featuredGame) ?? GAMES[day % GAMES.length] ?? ALL_GAMES[0];
+  const continueList = (stats.recent.length ? stats.recent.map((r) => gameById(r.gameId)!).filter(Boolean) : [GAMES[12], GAMES[4], GAMES[8], GAMES[1]]).filter((g) => g && GAMES.includes(g)).filter((g, i, a) => a.indexOf(g) === i).slice(0, 6);
   const forFriends = GAMES.filter((g) => g.category === "Party" || g.id === "reaction-race" || g.id === "finger-picker").slice(0, 4);
   const online = friends.filter((f) => f.status === "friend" && f.online);
 
   return (
     <div className="space-y-10 md:space-y-14">
       <section className="relative overflow-hidden rounded-[32px] bg-soft px-6 pb-7 pt-8 md:px-12 md:py-14">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-lime/50 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/50 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-violet/20 blur-3xl" aria-hidden />
         <p className="relative mb-2 text-[14px] font-bold text-ink2">Hey {user?.username} <span className="emoji">👋</span></p>
         <h1 className="relative text-[44px] font-extrabold leading-[1.02] md:text-[68px]">Ready to Play?</h1>

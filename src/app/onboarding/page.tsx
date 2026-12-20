@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/buttons/Button";
-import { LogoMark } from "@/components/cards/Logo";
+import { Mascot } from "@/components/cards/Logo";
 import { useApp } from "@/lib/store";
 import { Avatar } from "@/components/cards/Avatar";
 
@@ -13,8 +13,8 @@ function Art({ i }: { i: number }) {
   if (i === 0)
     return (
       <div className="relative grid h-full place-items-center">
-        <div className="absolute h-64 w-64 rounded-full bg-lime/40 blur-3xl" />
-        <motion.div initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 14 }}><LogoMark size={150} className="drop-shadow-[0_24px_30px_rgba(140,191,0,.5)]" /></motion.div>
+        <div className="absolute h-64 w-64 rounded-full bg-brand/40 blur-3xl" />
+        <motion.div initial={{ scale: 0.7, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 14 }}><Mascot mood="cool" size={240} className="drop-shadow-[0_18px_22px_rgba(15,168,152,.35)]" /></motion.div>
         {["🎮", "🎉", "😂", "⚡"].map((e, k) => (
           <motion.span key={k} initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2 + k * 0.1, type: "spring" }} className="emoji absolute grid h-14 w-14 place-items-center rounded-2xl bg-white text-[30px] shadow-card"
             style={[{ left: "8%", top: "16%", rotate: "-10deg" }, { right: "8%", top: "20%", rotate: "9deg" }, { left: "12%", bottom: "14%", rotate: "8deg" }, { right: "12%", bottom: "12%", rotate: "-8deg" }][k]}>{e}</motion.span>
@@ -24,7 +24,7 @@ function Art({ i }: { i: number }) {
   if (i === 1)
     return (
       <div className="grid h-full grid-cols-2 gap-3 p-2">
-        {[{ e: "🦜", c: "#EEE8FF", t: "Voice" }, { e: "🧠", c: "#E4EEFF", t: "Brain" }, { e: "🎭", c: "#FFE6E8", t: "Party" }, { e: "⚔️", c: "#F0FFB8", t: "Battle" }].map((x, k) => (
+        {[{ e: "🦜", c: "#EEE8FF", t: "Voice" }, { e: "🧠", c: "#E4EEFF", t: "Brain" }, { e: "🎭", c: "#FFE6E8", t: "Party" }, { e: "⚔️", c: "#FFF6CC", t: "Battle" }].map((x, k) => (
           <motion.div key={x.t} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: k * 0.08, type: "spring", stiffness: 260, damping: 20 }}
             className="relative grid place-items-center rounded-[26px]" style={{ background: x.c, marginTop: k % 2 ? 22 : 0, marginBottom: k % 2 ? 0 : 22 }}>
             <span className="emoji text-[64px]" style={{ filter: "drop-shadow(0 12px 10px rgba(0,0,0,.15))" }}>{x.e}</span>
@@ -41,7 +41,7 @@ function Art({ i }: { i: number }) {
         <div className="mt-3 flex -space-x-2">
           {(["🦊", "🐼", "🦄", "🐙"] as const).map((e, k) => <motion.span key={e} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2 + k * 0.12, type: "spring" }}><Avatar avatar={{ emoji: e, color: (["orange", "blue", "violet", "aqua"] as const)[k] }} size={46} ring /></motion.span>)}
         </div>
-        <div className="mt-4 flex items-center justify-between rounded-2xl bg-lime px-4 py-3 font-heading text-[14px] font-extrabold"><span>4 players ready</span><span>Start →</span></div>
+        <div className="mt-4 flex items-center justify-between rounded-2xl bg-brand px-4 py-3 font-heading text-[14px] font-extrabold"><span>4 players ready</span><span>Start →</span></div>
       </div>
     </div>
   );

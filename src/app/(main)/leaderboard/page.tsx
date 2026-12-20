@@ -48,7 +48,7 @@ export default function Leaderboard() {
 
       <ol className="space-y-2">
         {rows.map((r, i) => (
-          <motion.li key={r.id + tab} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }} className={cn("flex items-center gap-3 rounded-[22px] p-3", r.me ? "bg-lime-tint ring-2 ring-lime" : "bg-soft")}>
+          <motion.li key={r.id + tab} layout initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 8) * 0.03 }} className={cn("flex items-center gap-3 rounded-[22px] p-3", r.me ? "bg-brand-tint ring-2 ring-brand" : "bg-soft")}>
             <span className="w-8 text-center font-mono text-[16px] font-bold" aria-label={`Rank ${i + 1}`}>{i < 3 ? <span className="emoji text-[22px]">{MEDAL[i]}</span> : i + 1}</span>
             <Avatar avatar={r.avatar} size={44} />
             <div className="min-w-0 flex-1"><p className="truncate font-extrabold">{r.name}{r.me && <span className="ml-1 text-[12px] font-bold text-ink2">(you)</span>}</p></div>

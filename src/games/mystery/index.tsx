@@ -8,26 +8,16 @@ import { Prompt, TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { cn, pick } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const MYSTERIES: { a: string[]; hints: [string, string, string]; emoji: string }[] = [
-  { a: ["clock", "a clock", "watch"], emoji: "⏰", hints: ["I have hands but can't clap.", "I tick, but I'm not a bomb.", "You check me to know when to wake up."] },
-  { a: ["shadow", "a shadow"], emoji: "👤", hints: ["I follow you everywhere.", "I disappear in the dark.", "I'm longest at sunset."] },
-  { a: ["echo", "an echo"], emoji: "🏔️", hints: ["I speak without a mouth.", "I only ever repeat you.", "Find me in canyons and caves."] },
-  { a: ["egg", "an egg"], emoji: "🥚", hints: ["I have no doors, yet treasure hides inside.", "Crack me for breakfast.", "A chicken starts life in me."] },
-  { a: ["piano", "a piano"], emoji: "🎹", hints: ["I have keys but open no locks.", "I have 88 of them.", "I'm black and white and played all over."] },
-  { a: ["map", "a map"], emoji: "🗺️", hints: ["I have cities but no houses.", "I have rivers but no water.", "Follow me to find treasure."] },
-  { a: ["candle", "a candle"], emoji: "🕯️", hints: ["I get shorter as I'm used.", "Birthday cakes love me.", "Make a wish, then blow me out."] },
-  { a: ["sponge", "a sponge"], emoji: "🧽", hints: ["I'm full of holes but I hold water.", "I'm yellow in the cartoons.", "I live by the kitchen sink."] },
-  { a: ["mirror", "a mirror"], emoji: "🪞", hints: ["I show your face but never speak.", "Break me and get bad luck.", "Look into me every morning."] },
-  { a: ["umbrella", "an umbrella"], emoji: "☂️", hints: ["I go up when the rain comes down.", "I protect you but I'm often forgotten.", "Open me when it pours."] },
-];
 const PTS = [10, 7, 4, 2];
 
 export default function Mystery({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [m] = useState(() => pick(MYSTERIES));
+  const content = useContent();
+  const [m] = useState(() => pick(content.riddles));
   const [hint, setHint] = useState(0);
   const [val, setVal] = useState("");
   const [bad, setBad] = useState(false);
@@ -35,7 +25,7 @@ export default function Mystery({ ctx, game }: { ctx: GameCtx; game: GameMeta })
   const done = useRef(false);
 
   const finish = (pts: number, msg: string) => { if (done.current) return; done.current = true; ctx.award(ctx.player.id, pts); setRes({ pts, msg }); pts ? sfx.good() : sfx.bad(); };
-  useCountdown(ctx, 40, !res, () => finish(0, `Time's up! It was “${m.a[0]}”.`));
+  useCountdown(ctx, content.rules.mysterySeconds, !res, () => finish(0, `Time's up! It was “${m.a[0]}”.`));
 
   const guess = (e: React.FormEvent) => {
     e.preventDefault();

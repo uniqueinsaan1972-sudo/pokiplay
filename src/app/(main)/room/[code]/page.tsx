@@ -8,7 +8,9 @@ import { Avatar } from "@/components/cards/Avatar";
 import { GameArt } from "@/components/cards/GameArt";
 import { EmptyState } from "@/components/cards/ui";
 import { Modal } from "@/components/modals/Modal";
-import { GAMES, gameById } from "@/config/games";
+import { gameById } from "@/config/games";
+import { useContent, useEnabledGames } from "@/lib/content";
+
 import { ACCENTS } from "@/config/theme";
 import { isOnline, leaveRoom, normalizeCode, saveRoom, usePlayerEvents, usePresence, useRoom } from "@/features/rooms/rooms";
 import { inviteLink, makeBot, meAsRoomPlayer } from "@/features/rooms/helpers";
@@ -24,6 +26,7 @@ export default function Lobby() {
   const params = useParams<{ code: string }>();
   const code = normalizeCode(params.code);
   const router = useRouter();
+  const GAMES = useEnabledGames();
   const { user, rememberCode } = useApp();
   const { room, loaded, update } = useRoom(code);
   const me = getTabId();
@@ -137,7 +140,7 @@ export default function Lobby() {
                     ) : (
                       <button onClick={() => { update((r) => ({ ...r, hostId: p.id })); toast(`${p.name} is now host`, "👑"); }} className="rounded-full bg-white px-3 py-1.5 text-[12px] font-extrabold shadow-card active:scale-95">Make host</button>
                     ))}
-                    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-extrabold", p.ready || p.id === room.hostId ? "bg-lime text-ink" : "bg-white text-ink2")}>
+                    <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-extrabold", p.ready || p.id === room.hostId ? "bg-brand text-ink" : "bg-white text-ink2")}>
                       {(p.ready || p.id === room.hostId) && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />}{p.ready || p.id === room.hostId ? "Ready" : "Not ready"}
                     </span>
                   </motion.li>
@@ -168,7 +171,7 @@ export default function Lobby() {
       <Modal open={pickGame} onClose={() => setPickGame(false)} title="Choose a game">
         <ul className="grid gap-2">
           {GAMES.map((g) => (
-            <li key={g.id}><button onClick={() => { update((r) => ({ ...r, gameId: g.id, rounds: g.rounds, maxPlayers: Math.min(Math.max(r.maxPlayers, g.min), g.max) })); setPickGame(false); }} className={cn("flex w-full items-center gap-3 rounded-2xl p-2.5 text-left active:scale-[0.98]", g.id === room.gameId ? "bg-lime-tint ring-2 ring-lime" : "bg-soft")}>
+            <li key={g.id}><button onClick={() => { update((r) => ({ ...r, gameId: g.id, rounds: g.rounds, maxPlayers: Math.min(Math.max(r.maxPlayers, g.min), g.max) })); setPickGame(false); }} className={cn("flex w-full items-center gap-3 rounded-2xl p-2.5 text-left active:scale-[0.98]", g.id === room.gameId ? "bg-brand-tint ring-2 ring-brand" : "bg-soft")}>
               <span className="emoji grid h-11 w-11 place-items-center rounded-xl bg-white text-[24px]">{g.emoji}</span><span className="flex-1 font-extrabold">{g.title}</span><span className="text-[12.5px] text-ink2">{g.min}–{g.max}</span></button></li>
           ))}
         </ul>

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-const COLORS = ["#B9F500", "#4388FF", "#FF6B72", "#FF9C43", "#9875FF", "#45D9CE"];
+const COLORS = ["#17D4C0", "#4388FF", "#FF6B72", "#FF9C43", "#9875FF", "#FFD60A"];
 
 export function Confetti({ run = true, duration = 3200 }: { run?: boolean; duration?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);

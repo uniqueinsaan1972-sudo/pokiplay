@@ -9,12 +9,19 @@ import { AppProvider } from "@/lib/store";
 import { Toaster } from "@/components/modals/Toaster";
 import { MotionRoot } from "@/components/animations/MotionRoot";
 
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const DESCRIPTION = "Social party games to play with friends: rooms, challenges and 16 creative mini-games. Play. Laugh. Repeat.";
+
 export const metadata: Metadata = {
-  title: "POKIPLAY — Play. Laugh. Repeat.",
-  description: "Social party games to play with friends: rooms, challenges and 16 creative mini-games.",
+  metadataBase: new URL(SITE),
+  title: { default: "POKIPLAY — Play. Laugh. Repeat.", template: "%s · POKIPLAY" },
+  description: DESCRIPTION,
+  applicationName: "POKIPLAY",
   appleWebApp: { capable: true, title: "POKIPLAY", statusBarStyle: "default" },
+  openGraph: { type: "website", siteName: "POKIPLAY", title: "POKIPLAY — Play. Laugh. Repeat.", description: DESCRIPTION, images: [{ url: "/og.png", width: 1200, height: 630, alt: "POKIPLAY — Play. Laugh. Repeat." }] },
+  twitter: { card: "summary_large_image", title: "POKIPLAY — Play. Laugh. Repeat.", description: DESCRIPTION, images: ["/og.png"] },
 };
-export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#17D4C0", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -8,18 +8,16 @@ import { TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { shuffle } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const WORDS: [string, string][] = [
-  ["Elephant", "🐘"], ["Brushing teeth", "🪥"], ["Surfing", "🏄"], ["Astronaut", "🧑‍🚀"], ["Playing guitar", "🎸"], ["Cooking pasta", "🍝"], ["Sleepwalking", "😴"],
-  ["Monkey", "🐒"], ["Dentist", "🦷"], ["Taking a selfie", "🤳"], ["Ice skating", "⛸️"], ["Zombie", "🧟"], ["Boxing", "🥊"], ["Photographer", "📷"], ["Penguin", "🐧"],
-  ["Magician", "🪄"], ["Riding a horse", "🐎"], ["Waiter", "🍽️"], ["Pirate", "🏴‍☠️"], ["Vacuuming", "🧹"],
-];
 
 export default function ActGuess({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [deck] = useState(() => shuffle(WORDS));
+  const content = useContent();
+  const SEC = content.rules.actSeconds;
+  const [deck] = useState(() => shuffle(content.words));
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<"secret" | "act" | "who" | "done">("secret");
   const [peek, setPeek] = useState(false);
@@ -29,7 +27,7 @@ export default function ActGuess({ ctx, game }: { ctx: GameCtx; game: GameMeta }
   const total = useRef(0);
 
   const end = () => { if (phase === "done") return; setPhase("done"); };
-  const left = useCountdown(ctx, 45, phase === "act" || phase === "who", end);
+  const left = useCountdown(ctx, SEC, phase === "act" || phase === "who", end);
 
   const [w, e] = deck[i % deck.length];
 
@@ -54,7 +52,7 @@ export default function ActGuess({ ctx, game }: { ctx: GameCtx; game: GameMeta }
             {peek ? <motion.div initial={{ scale: 0.7 }} animate={{ scale: 1 }}><span className="emoji text-[54px]">{e}</span><p className="text-[32px] font-extrabold">{w}</p></motion.div> : <span className="inline-flex items-center gap-2 text-[18px] font-extrabold"><Eye className="h-6 w-6" aria-hidden /> Hold to reveal</span>}
           </button>
         </div>
-        <Button size="lg" full onClick={() => { setPhase("act"); sfx.go(); }} style={{ background: c.solid, color: c.ink }}>Start acting ({left}s)</Button>
+        <Button size="lg" full onClick={() => { setPhase("act"); sfx.go(); }} style={{ background: c.solid, color: c.ink }}>Start acting ({SEC}s)</Button>
       </div>
     );
 

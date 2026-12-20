@@ -5,15 +5,22 @@ import { PageHeading } from "@/components/layout/AppShell";
 import { Chip, EmptyState, SectionHeader, inputCls } from "@/components/cards/ui";
 import { FeaturedCard, GameCard } from "@/components/cards/GameCard";
 import { ACCENTS } from "@/config/theme";
-import { CATEGORIES, GAMES, addedGames, newGames, popularGames } from "@/config/games";
+import { CATEGORIES, addedGames as allAdded, newGames as allNew, popularGames as allPopular } from "@/config/games";
+import { useContent, useEnabledGames } from "@/lib/content";
+
 import type { Category } from "@/types";
 
 // PAGE 05 — Game library
 export default function GamesPage() {
+  const GAMES = useEnabledGames();
+  const content = useContent();
+  const popularGames = () => allPopular().filter((g) => GAMES.includes(g));
+  const newGames = () => allNew().filter((g) => GAMES.includes(g));
+  const addedGames = () => allAdded().filter((g) => GAMES.includes(g));
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Category | "All">("All");
   const filtering = q.trim() !== "" || cat !== "All";
-  const results = useMemo(() => GAMES.filter((g) => (cat === "All" || g.category === cat) && (q.trim() === "" || `${g.title} ${g.tagline} ${g.category}`.toLowerCase().includes(q.trim().toLowerCase()))), [q, cat]);
+  const results = useMemo(() => GAMES.filter((g) => (cat === "All" || g.category === cat) && (q.trim() === "" || `${g.title} ${g.tagline} ${g.category}`.toLowerCase().includes(q.trim().toLowerCase()))), [q, cat, GAMES]);
 
   return (
     <div>
@@ -39,7 +46,7 @@ export default function GamesPage() {
         )
       ) : (
         <div className="space-y-10">
-          <FeaturedCard game={GAMES[5]} />
+          {(GAMES.find((g) => g.id === content.featuredGame) ?? GAMES[5] ?? GAMES[0]) && <FeaturedCard game={GAMES.find((g) => g.id === content.featuredGame) ?? GAMES[5] ?? GAMES[0]} />}
           <section><SectionHeader title="Popular" /><div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{popularGames().map((g) => <GameCard key={g.id} game={g} />)}</div></section>
           <section><SectionHeader title="New" /><div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{newGames().map((g) => <GameCard key={g.id} game={g} />)}</div></section>
           <section><SectionHeader title="Recently added" /><div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{addedGames().map((g) => <GameCard key={g.id} game={g} />)}</div></section>

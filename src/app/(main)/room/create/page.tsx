@@ -8,7 +8,9 @@ import { Button } from "@/components/buttons/Button";
 import { Field, Segmented, Toggle, inputCls } from "@/components/cards/ui";
 import { GameArt } from "@/components/cards/GameArt";
 import { Confetti } from "@/components/animations/Confetti";
-import { GAMES, gameById } from "@/config/games";
+import { gameById } from "@/config/games";
+import { useContent, useEnabledGames } from "@/lib/content";
+
 import { ACCENTS } from "@/config/theme";
 import { useApp } from "@/lib/store";
 import { genCode, saveRoom } from "@/features/rooms/rooms";
@@ -23,7 +25,9 @@ function CreateRoom() {
   const { user } = useApp();
   const router = useRouter();
   const sp = useSearchParams();
-  const initial = gameById(sp.get("game") ?? "") ?? GAMES[12];
+  const GAMES = useEnabledGames();
+  const asked = gameById(sp.get("game") ?? "");
+  const initial = (asked && GAMES.includes(asked) ? asked : undefined) ?? GAMES[12] ?? GAMES[0];
   const [name, setName] = useState(`${user?.username ?? "My"}'s room`);
   const [gameId, setGameId] = useState(initial.id);
   const [limit, setLimit] = useState(Math.min(4, initial.max));

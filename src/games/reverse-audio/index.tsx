@@ -6,42 +6,16 @@ import { Button } from "@/components/buttons/Button";
 import { OptionBtn, Prompt, TurnDone } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { getAudio, sfx } from "@/lib/sound";
+import { renderTune } from "@/lib/tunes";
+import { useContent } from "@/lib/content";
 import { shuffle } from "@/lib/utils";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-// Public-domain melodies, written as "NOTE:beats". We render them with an OfflineAudioContext and reverse the samples.
-const NOTES: Record<string, number> = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33 };
-const TUNES: Record<string, string> = {
-  "Twinkle Twinkle Little Star": "C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2",
-  "Happy Birthday": "G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2 G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2",
-  "Ode to Joy": "E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:.5 D4:2",
-  "Jingle Bells": "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:3",
-  "Mary Had a Little Lamb": "E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2",
-  "Frère Jacques": "C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2",
-};
-const NAMES = Object.keys(TUNES);
-
-async function renderReversed(tune: string): Promise<AudioBuffer> {
-  const beat = 0.36;
-  const seq = TUNES[tune].split(" ").map((s) => { const [n, d] = s.split(":"); return { f: NOTES[n], d: parseFloat(d) * beat }; });
-  const total = seq.reduce((s, x) => s + x.d, 0) + 0.4;
-  const off = new OfflineAudioContext(1, Math.ceil(44100 * total), 44100);
-  let t = 0.05;
-  seq.forEach(({ f, d }) => {
-    const o = off.createOscillator(); const g = off.createGain();
-    o.type = "triangle"; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
-    o.connect(g).connect(off.destination); o.start(t); o.stop(t + d);
-    t += d;
-  });
-  const buf = await off.startRendering();
-  buf.getChannelData(0).reverse(); // ← the reverse audio itself
-  return buf;
-}
-
 export default function ReverseAudio({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
+  const tunes = useContent().tunes;
+  const NAMES = Object.keys(tunes);
   const Q = 3;
   const [qi, setQi] = useState(0);
   const [order] = useState(() => shuffle(NAMES).slice(0, Q));
@@ -59,14 +33,14 @@ export default function ReverseAudio({ ctx, game }: { ctx: GameCtx; game: GameMe
     if (done) return;
     buf.current = null; setPicked(null); setPlays(0);
     setOpts(shuffle([tune, ...shuffle(NAMES.filter((n) => n !== tune)).slice(0, 3)]));
-    renderReversed(tune).then((b) => { buf.current = b; });
+    renderTune(tunes[tune], true).then((b) => { buf.current = b; });
     return () => { try { src.current?.stop(); } catch { /* noop */ } };
   }, [qi, tune, done]);
 
   const play = async (reverse = true) => {
     const a = getAudio(); if (!a) return;
     let b = buf.current;
-    if (!b) b = await renderReversed(tune);
+    if (!b) b = await renderTune(tunes[tune], true);
     if (!reverse) { const copy = a.createBuffer(1, b.length, b.sampleRate); copy.copyToChannel(new Float32Array(b.getChannelData(0)).reverse(), 0); b = copy; }
     try { src.current?.stop(); } catch { /* noop */ }
     const s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.onended = () => setPlaying(false); s.start(); src.current = s; setPlaying(true); setPlays((p) => p + 1);

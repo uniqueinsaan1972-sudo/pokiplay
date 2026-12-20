@@ -3,7 +3,7 @@ import type { AvatarSpec } from "@/types";
 import { cn } from "@/lib/utils";
 
 export function Avatar({ avatar, size = 44, online, className, ring }: { avatar: AvatarSpec; size?: number; online?: boolean; className?: string; ring?: boolean }) {
-  const c = ACCENTS[avatar.color];
+  const c = ACCENTS[avatar.color] ?? ACCENTS.brand;
   return (
     <span
       className={cn("relative inline-grid shrink-0 place-items-center rounded-full", ring && "ring-2 ring-white shadow-card", className)}

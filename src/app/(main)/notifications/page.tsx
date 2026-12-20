@@ -16,7 +16,7 @@ const KINDS: { id: NotifKind | "all"; label: string; Icon: typeof BellRing; tint
   { id: "friend", label: "Friend requests", Icon: UserPlus, tint: "#FFE6E8" },
   { id: "room", label: "Room invitations", Icon: Users, tint: "#E4EEFF" },
   { id: "game", label: "Game activity", Icon: Gamepad2, tint: "#FFEEDB" },
-  { id: "achievement", label: "Achievements", Icon: Trophy, tint: "#F0FFB8" },
+  { id: "achievement", label: "Achievements", Icon: Trophy, tint: "#D9FAF6" },
   { id: "system", label: "System", Icon: Info, tint: "#EEE8FF" },
 ];
 

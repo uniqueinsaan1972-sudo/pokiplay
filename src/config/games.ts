@@ -6,7 +6,7 @@ export const CATEGORIES: { id: Category; color: AccentKey; emoji: string; blurb:
   { id: "Brain", color: "blue", emoji: "🧠", blurb: "Think, listen & solve" },
   { id: "Word", color: "orange", emoji: "🔤", blurb: "Words, chains & emoji" },
   { id: "Party", color: "coral", emoji: "🎉", blurb: "Loud, silly & together" },
-  { id: "Battle", color: "lime", emoji: "⚔️", blurb: "Head-to-head speed" },
+  { id: "Battle", color: "yellow", emoji: "⚔️", blurb: "Head-to-head speed" },
 ];
 
 export const GAMES: GameMeta[] = [
@@ -55,7 +55,7 @@ export const GAMES: GameMeta[] = [
   {
     id: "number-battle", title: "Number Battle", tagline: "Which side is bigger? Think fast.",
     desc: "Two sums face off. Tap the bigger one before the clock runs out. Build streaks, crush your friends.",
-    category: "Battle", color: "lime", min: 2, max: 8, minutes: 4, emoji: "⚔️", extras: ["🧮", "💥", "🏆"], motif: "grid",
+    category: "Battle", color: "yellow", min: 2, max: 8, minutes: 4, emoji: "⚔️", extras: ["🧮", "💥", "🏆"], motif: "grid",
     permissions: [], rounds: 2, botMax: 80, tag: "popular",
     howTo: ["Two calculations appear side by side.", "Tap the one with the bigger result.", "+10 per correct answer, −5 per mistake.", "You have 30 seconds per turn."],
   },
@@ -97,7 +97,7 @@ export const GAMES: GameMeta[] = [
   {
     id: "reaction-race", title: "Reaction Race", tagline: "Wait for green. Tap!",
     desc: "The screen turns green at a random moment. The fastest finger wins. Jump the gun and you're out.",
-    category: "Battle", color: "lime", min: 2, max: 8, minutes: 3, emoji: "🏁", extras: ["⚡", "⏱️", "🥇"], motif: "stripes",
+    category: "Battle", color: "yellow", min: 2, max: 8, minutes: 3, emoji: "🏁", extras: ["⚡", "⏱️", "🥇"], motif: "stripes",
     permissions: [], rounds: 3, botMax: 15,
     howTo: ["Wait while the screen is red.", "When it turns green, tap as fast as you can.", "Tapping too early is a false start (0 points).", "Faster reactions earn more points."],
   },

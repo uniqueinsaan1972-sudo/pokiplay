@@ -90,7 +90,7 @@ export default function Results() {
       {r.newAchievements.length > 0 && (
         <section className="mt-7" aria-labelledby="ac"><h2 id="ac" className="mb-3 text-[22px] font-extrabold">New achievements</h2>
           <ul className="grid gap-2">{r.newAchievements.map((id) => { const a = ACHIEVEMENTS.find((x) => x.id === id)!; return (
-            <motion.li key={id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.5 }} className="flex items-center gap-3 rounded-[22px] bg-lime-tint p-3.5"><span className="emoji text-[34px]">{a.emoji}</span><div><p className="font-extrabold">{a.title}</p><p className="text-[13px] text-ink2">{a.desc}</p></div></motion.li>); })}</ul></section>
+            <motion.li key={id} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", delay: 0.5 }} className="flex items-center gap-3 rounded-[22px] bg-brand-tint p-3.5"><span className="emoji text-[34px]">{a.emoji}</span><div><p className="font-extrabold">{a.title}</p><p className="text-[13px] text-ink2">{a.desc}</p></div></motion.li>); })}</ul></section>
       )}
 
       <div className="mt-8 grid gap-2.5">

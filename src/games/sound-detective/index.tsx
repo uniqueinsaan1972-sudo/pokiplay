@@ -6,6 +6,7 @@ import { OptionBtn, Prompt, TurnDone } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { getAudio, sfx } from "@/lib/sound";
 import { shuffle } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
@@ -37,7 +38,9 @@ const SOUNDS: { id: string; emoji: string; play: (a: AudioContext) => void }[] =
 export default function SoundDetective({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
   const Q = 3;
-  const [qs] = useState(() => shuffle(SOUNDS).slice(0, Q));
+  const content = useContent();
+  const pool = SOUNDS.filter((x) => !content.soundsOff.includes(x.id));
+  const [qs] = useState(() => shuffle(pool).slice(0, Q));
   const [i, setI] = useState(0);
   const [opts, setOpts] = useState<typeof SOUNDS>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -46,7 +49,7 @@ export default function SoundDetective({ ctx, game }: { ctx: GameCtx; game: Game
   const [plays, setPlays] = useState(0);
   const [on, setOn] = useState(false);
 
-  useEffect(() => { if (i < Q) { setOpts(shuffle([qs[i], ...shuffle(SOUNDS.filter((s) => s.id !== qs[i].id)).slice(0, 3)])); setPicked(null); setPlays(0); } }, [i, qs]);
+  useEffect(() => { if (i < Q) { setOpts(shuffle([qs[i], ...shuffle(pool.filter((s) => s.id !== qs[i].id)).slice(0, 3)])); setPicked(null); setPlays(0); } }, [i, qs]);
 
   const play = () => { const a = getAudio(); if (!a) return; qs[i].play(a); setPlays((p) => p + 1); setOn(true); setTimeout(() => setOn(false), 1800); };
   const answer = (id: string) => {

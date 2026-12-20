@@ -1,7 +1,7 @@
 import type { Friend, Notif, Settings, Stats } from "@/types";
 
 export const DEFAULT_SETTINGS: Settings = {
-  sound: true, volume: 0.7, haptics: true, reduceMotion: false, accent: "lime", softBg: false,
+  sound: true, volume: 0.7, haptics: true, reduceMotion: false, accent: "brand", softBg: false,
   largeText: false, highContrast: false, profileVisibility: "everyone", showOnline: true, roomInvites: "friends",
   notif: { friends: true, rooms: true, games: true, achievements: true, system: true },
 };
@@ -13,7 +13,7 @@ export const SEED_FRIENDS: Friend[] = [
   { id: "f2", username: "Zayn", avatar: { emoji: "🐼", color: "blue" }, online: true, status: "friend", bio: "Word Chain addict" },
   { id: "f3", username: "Luna", avatar: { emoji: "🦄", color: "violet" }, online: false, status: "friend", lastSeen: "2h ago" },
   { id: "f4", username: "Kai", avatar: { emoji: "🐙", color: "aqua" }, online: true, status: "friend", bio: "Act & Guess legend" },
-  { id: "f5", username: "Ava", avatar: { emoji: "🐸", color: "lime" }, online: false, status: "friend", lastSeen: "Yesterday" },
+  { id: "f5", username: "Ava", avatar: { emoji: "🐸", color: "brand" }, online: false, status: "friend", lastSeen: "Yesterday" },
   { id: "r1", username: "Noor", avatar: { emoji: "🐯", color: "coral" }, online: true, status: "request" },
   { id: "r2", username: "Omar", avatar: { emoji: "🧢", color: "blue" }, online: false, status: "request" },
   { id: "x1", username: "Ravi", avatar: { emoji: "👾", color: "violet" }, online: false, status: "recent", lastSeen: "Played Number Battle" },
@@ -37,6 +37,6 @@ export const LEADERBOARD_SEED = [
   { id: "l5", name: "Priya", avatar: { emoji: "🌈", color: "coral" as const }, weekly: 280, monthly: 990, all: 6020, friend: false },
   { id: "f3", name: "Luna", avatar: { emoji: "🦄", color: "violet" as const }, weekly: 244, monthly: 1120, all: 5490, friend: true },
   { id: "l7", name: "Diego", avatar: { emoji: "🦁", color: "orange" as const }, weekly: 201, monthly: 840, all: 4800, friend: false },
-  { id: "f5", name: "Ava", avatar: { emoji: "🐸", color: "lime" as const }, weekly: 160, monthly: 702, all: 3300, friend: true },
+  { id: "f5", name: "Ava", avatar: { emoji: "🐸", color: "brand" as const }, weekly: 160, monthly: 702, all: 3300, friend: true },
   { id: "l9", name: "Tariq", avatar: { emoji: "🤖", color: "aqua" as const }, weekly: 120, monthly: 560, all: 2750, friend: false },
 ];

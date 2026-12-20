@@ -8,10 +8,10 @@ import { Prompt, TurnDone } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { clamp, pick } from "@/lib/utils";
 import { sfx } from "@/lib/sound";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const LINES = ["I can't believe you did that", "We're going to the beach tomorrow", "Who left the door open", "That was the best pizza ever", "I never said that", "Did you hear that noise"];
 type Em = "angry" | "joyful" | "sad" | "scared" | "whisper";
 const EMOTIONS: { id: Em; label: string; emoji: string; tip: string }[] = [
   { id: "angry", label: "Furious", emoji: "😡", tip: "Loud and punchy!" }, { id: "joyful", label: "Super excited", emoji: "🤩", tip: "Big energy, big pitch swings!" },
@@ -44,8 +44,9 @@ function score(em: Em, m: Metrics): number {
 
 export default function EmotionVoice({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [line] = useState(() => pick(LINES));
-  const [em] = useState(() => pick(EMOTIONS));
+  const content = useContent();
+  const [line] = useState(() => pick(content.lines));
+  const [em] = useState(() => pick(EMOTIONS.filter((e) => !content.emotionsOff.includes(e.id))));
   const [step, setStep] = useState<"intro" | "gate" | "rec" | "result" | "manual" | "done">("intro");
   const [level, setLevel] = useState(0);
   const [m, setM] = useState<Metrics | null>(null);

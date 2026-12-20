@@ -7,22 +7,18 @@ import { Prompt, StarRating, TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { cn, pick } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const FILTERS = [
-  { id: "Noir", css: "grayscale(1) contrast(1.3)" }, { id: "Retro", css: "sepia(.8) saturate(1.4) hue-rotate(-10deg)" }, { id: "Neon", css: "saturate(2.4) hue-rotate(250deg) contrast(1.1)" },
-  { id: "Pop", css: "saturate(2) contrast(1.25) brightness(1.1)" }, { id: "Dream", css: "blur(1.2px) brightness(1.15) saturate(1.3)" },
-];
-const FACES = ["Dramatic shock 😱", "Smug genius 😏", "Sleepy toddler 🥱", "Detective on a case 🕵️", "Soap-opera tears 😭", "Overly proud chef 👨‍🍳", "Surprised by a ghost 👻"];
-const STICKERS = ["🕶️", "👑", "🎩", "🤡", "🐶", "🌈", "😈"];
 
 export default function CameraFilter({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [filter] = useState(() => pick(FILTERS));
-  const [face] = useState(() => pick(FACES));
+  const content = useContent();
+  const [filter] = useState(() => pick(content.filters));
+  const [face] = useState(() => pick(content.faces));
   const [step, setStep] = useState<"gate" | "cam" | "rate" | "manual" | "done">("gate");
-  const [sticker, setSticker] = useState(STICKERS[0]);
+  const [sticker, setSticker] = useState(content.stickers[0]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [pts, setPts] = useState(0);
   const [err, setErr] = useState("");
@@ -70,7 +66,7 @@ export default function CameraFilter({ ctx, game }: { ctx: GameCtx; game: GameMe
             <span className="emoji pointer-events-none absolute left-1/2 top-[8%] -translate-x-1/2 text-[88px] drop-shadow-lg" aria-hidden>{sticker}</span>
             <span className="glass absolute left-3 top-3 rounded-full px-3 py-1 text-[13px] font-extrabold">{filter.id}</span>
           </div>
-          <div className="flex justify-center gap-2" role="radiogroup" aria-label="Sticker">{STICKERS.map((s) => <button key={s} role="radio" aria-checked={sticker === s} onClick={() => setSticker(s)} className={cn("emoji grid h-12 w-12 place-items-center rounded-2xl text-[26px] active:scale-90", sticker === s ? "bg-ink/10 ring-2 ring-ink" : "bg-white shadow-card")}>{s}</button>)}</div>
+          <div className="flex justify-center gap-2" role="radiogroup" aria-label="Sticker">{content.stickers.map((s) => <button key={s} role="radio" aria-checked={sticker === s} onClick={() => setSticker(s)} className={cn("emoji grid h-12 w-12 place-items-center rounded-2xl text-[26px] active:scale-90", sticker === s ? "bg-ink/10 ring-2 ring-ink" : "bg-white shadow-card")}>{s}</button>)}</div>
           <Button size="lg" full icon={<Camera className="h-5 w-5" />} onClick={snap} style={{ background: c.solid, color: c.ink }}>Snap!</Button>
         </>
       )}

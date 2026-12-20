@@ -1,4 +1,4 @@
-export type AccentKey = "lime" | "blue" | "coral" | "orange" | "violet" | "aqua";
+export type AccentKey = "brand" | "yellow" | "blue" | "coral" | "orange" | "violet" | "aqua";
 
 export type AvatarSpec = { emoji: string; color: AccentKey };
 

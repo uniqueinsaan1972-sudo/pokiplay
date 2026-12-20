@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,7 +8,7 @@ import { Button } from "@/components/buttons/Button";
 import { Field, inputCls } from "@/components/cards/ui";
 import { Logo } from "@/components/cards/Logo";
 import { Avatar } from "@/components/cards/Avatar";
-import { AVATAR_COLORS, AVATAR_EMOJIS } from "@/config/theme";
+import { ACCENTS, AVATAR_COLORS, AVATAR_EMOJIS } from "@/config/theme";
 import { DEMO_CODE, sendReset, signIn, signUp, verifyEmail } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { useApp } from "@/lib/store";
@@ -55,9 +55,11 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [terms, setTerms] = useState(false);
   const [err, setErr] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [banMsg, setBanMsg] = useState("");
+  useEffect(() => { try { const m = sessionStorage.getItem("pokiplay.banmsg"); if (m) { setBanMsg(m); sessionStorage.removeItem("pokiplay.banmsg"); } } catch { /* ignore */ } }, []);
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
-  const [avatar, setAvatar] = useState<AvatarSpec>({ emoji: "😎", color: "lime" });
+  const [avatar, setAvatar] = useState<AvatarSpec>({ emoji: "😎", color: "brand" });
   const [name2, setName2] = useState(user?.username ?? "");
 
   const go = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
@@ -74,6 +76,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
         }}>
           <Field label="Email" error={err.email}><input className={inputCls} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
           <Pw value={password} onChange={setPassword} error={err.password} />
+          {banMsg && <p role="alert" className="rounded-2xl bg-coral-tint px-4 py-3 text-[14px] font-semibold text-[#B8262E]">🚫 Your account has been suspended. {banMsg}</p>}
           {err.form && <p role="alert" className="rounded-2xl bg-coral-tint px-4 py-3 text-[14px] font-semibold text-[#B8262E]">{err.form}</p>}
           <div className="text-right"><Link href="/auth/forgot" className="text-[14px] font-bold text-ink2 hover:text-ink">Forgot password?</Link></div>
           <Button type="submit" size="lg" full loading={busy}>Log in</Button>
@@ -119,7 +122,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
         <AnimatePresence mode="wait">
           {sent ? (
             <motion.div key="s" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="grid place-items-center rounded-card bg-soft p-8 text-center">
-              <span className="mb-3 grid h-16 w-16 place-items-center rounded-full bg-lime"><MailCheck className="h-8 w-8" /></span>
+              <span className="mb-3 grid h-16 w-16 place-items-center rounded-full bg-brand"><MailCheck className="h-8 w-8" /></span>
               <h2 className="text-[22px] font-extrabold">Check your inbox</h2>
               <p className="mt-1 text-[14.5px] text-ink2">If an account exists for {email}, a reset link is on its way.</p>
               <Link href="/auth/login" className="mt-5 font-extrabold underline">Back to login</Link>
@@ -143,7 +146,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           <Field label="Verification code" error={err.code}>
             <input className={cn(inputCls, "text-center font-mono text-[28px] font-bold tracking-[0.5em]")} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" autoComplete="one-time-code" aria-label="6 digit code" />
           </Field>
-          {!isSupabaseConfigured && <p className="rounded-2xl bg-lime-tint px-4 py-3 text-[13.5px] font-semibold">Demo Mode — your code is <span className="font-mono font-bold">{DEMO_CODE}</span></p>}
+          {!isSupabaseConfigured && <p className="rounded-2xl bg-brand-tint px-4 py-3 text-[13.5px] font-semibold">Demo Mode — your code is <span className="font-mono font-bold">{DEMO_CODE}</span></p>}
           <Button type="submit" size="lg" full loading={busy} disabled={code.length < 6}>Verify</Button>
           <Button type="button" variant="ghost" full onClick={() => setErr({ code: "" })}>Resend code</Button>
         </form>
@@ -158,7 +161,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
         {AVATAR_EMOJIS.map((e) => <button key={e} role="radio" aria-checked={avatar.emoji === e} aria-label={e} onClick={() => setAvatar({ ...avatar, emoji: e })} className={cn("emoji grid aspect-square place-items-center rounded-2xl text-[22px] transition active:scale-90", avatar.emoji === e ? "bg-ink/10 ring-2 ring-ink" : "bg-surface")}>{e}</button>)}
       </div>
       <div className="mb-6 flex justify-center gap-3" role="radiogroup" aria-label="Avatar colour">
-        {AVATAR_COLORS.map((c) => <button key={c} role="radio" aria-checked={avatar.color === c} aria-label={c} onClick={() => setAvatar({ ...avatar, color: c })} className={cn("h-9 w-9 rounded-full transition active:scale-90", avatar.color === c && "ring-2 ring-ink ring-offset-2")} style={{ background: `var(--c-${c}, ${{ lime: "#B9F500", blue: "#4388FF", coral: "#FF6B72", orange: "#FF9C43", violet: "#9875FF", aqua: "#45D9CE" }[c]})` }} />)}
+        {AVATAR_COLORS.map((c) => <button key={c} role="radio" aria-checked={avatar.color === c} aria-label={c} onClick={() => setAvatar({ ...avatar, color: c })} className={cn("h-9 w-9 rounded-full transition active:scale-90", avatar.color === c && "ring-2 ring-ink ring-offset-2")} style={{ background: ACCENTS[c].solid }} />)}
       </div>
       <Field label="Username"><input className={inputCls} value={name2} onChange={(e) => setName2(e.target.value)} maxLength={16} /></Field>
       <Button size="lg" full className="mt-6" disabled={name2.trim().length < 3} onClick={() => { updateUser({ username: name2.trim(), avatar }); router.replace("/home"); }}>Start playing</Button>

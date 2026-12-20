@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const TILES = ["#FF6B72", "#FF9C43", "#B9F500", "#45D9CE", "#4388FF", "#9875FF", "#FF6B72", "#45D9CE", "#FF9C43"];
+const TILES = ["#FF6B72", "#FF9C43", "#FFD60A", "#45D9CE", "#4388FF", "#9875FF", "#FF6B72", "#45D9CE", "#FF9C43"];
 const FREQ = [262, 294, 330, 349, 392, 440, 494, 523, 587];
 
 export default function MemoryMaster({ ctx }: { ctx: GameCtx; game: GameMeta }) {

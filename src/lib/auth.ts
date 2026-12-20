@@ -1,5 +1,6 @@
 "use client";
 import { supabase } from "@/lib/supabase";
+import { banText, getActiveBan } from "@/lib/moderation";
 
 // Demo Mode keeps accounts in localStorage (SHA-256 hashed). With Supabase env vars set,
 // the same functions call supabase.auth instead.
@@ -39,6 +40,8 @@ export async function signIn(email: string, password: string): Promise<AuthResul
   }
   const acc = read().find((a) => a.email === email.toLowerCase());
   if (!acc || acc.hash !== (await sha(password))) return { ok: false, error: "Email or password is incorrect." };
+  const ban = getActiveBan(acc.email);
+  if (ban) return { ok: false, error: `This account is suspended. ${banText(ban)}` };
   return { ok: true, username: acc.username, verified: acc.verified };
 }
 

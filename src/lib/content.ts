@@ -1,0 +1,122 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import * as D from "@/config/content-defaults";
+import { GAMES } from "@/config/games";
+import { validTune } from "@/lib/tunes";
+import { supabase } from "@/lib/supabase";
+import type { GameMeta } from "@/types";
+
+/**
+ * Game content store. Defaults live in config/content-defaults.ts; the admin panel writes OVERRIDES
+ * (localStorage in Demo Mode, `game_content` table when Supabase is configured). Games read through
+ * useContent(); invalid / too-small overrides are ignored so a bad edit can never break a game.
+ */
+export type Content = {
+  dares: string[]; phrases: string[]; tunes: Record<string, string>; twisters: string[]; starters: string[];
+  faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
+  puzzles: [string, string][]; words: [string, string][]; riddles: D.Riddle[]; lines: string[];
+  cats: [string, string][]; letters: string; emotionsOff: string[]; soundsOff: string[];
+  rules: typeof D.RULES_DEFAULT; disabledGames: string[]; featuredGame: string;
+};
+export type ContentKey = keyof Content;
+
+export const DEFAULT_CONTENT: Content = {
+  dares: D.DARES_DEFAULT, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
+  faces: D.FACES_DEFAULT, filters: D.FILTERS_DEFAULT, stickers: D.STICKERS_DEFAULT, puzzles: D.PUZZLES_DEFAULT, words: D.WORDS_DEFAULT,
+  riddles: D.MYSTERIES_DEFAULT, lines: D.LINES_DEFAULT, cats: D.CATS_DEFAULT, letters: D.LETTERS_DEFAULT, emotionsOff: [], soundsOff: [],
+  rules: D.RULES_DEFAULT, disabledGames: [], featuredGame: "",
+};
+
+/** Minimum number of items each list needs so the games keep working. */
+export const MIN: Partial<Record<ContentKey, number>> = {
+  dares: 3, phrases: 3, tunes: 4, twisters: 3, starters: 3, faces: 3, filters: 1, stickers: 3, puzzles: 5, words: 3, riddles: 2, lines: 3, cats: 3,
+};
+export const RULE_LIMITS: Record<keyof typeof D.RULES_DEFAULT, [number, number]> = {
+  clapEvery: [2, 9], jumpEvery: [2, 9], countSeconds: [10, 90], battleSeconds: [10, 90], chainSeconds: [5, 60],
+  decoderSeconds: [15, 120], mysterySeconds: [15, 120], rushSeconds: [10, 90], actSeconds: [15, 180],
+};
+
+const str = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
+const strs = (x: unknown): x is string[] => Array.isArray(x) && x.every(str);
+
+export function validate(key: ContentKey, v: unknown): boolean {
+  const min = MIN[key] ?? 0;
+  switch (key) {
+    case "dares": case "phrases": case "twisters": case "starters": case "faces": case "stickers": case "lines":
+      return strs(v) && v.length >= min;
+    case "puzzles": case "words": case "cats":
+      return Array.isArray(v) && v.length >= min && v.every((p) => Array.isArray(p) && p.length === 2 && str(p[0]) && str(p[1]));
+    case "filters": return Array.isArray(v) && v.length >= min && v.every((f) => f && str(f.id) && str(f.css));
+    case "tunes": return !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length >= min && Object.entries(v as Record<string, unknown>).every(([k, n]) => str(k) && str(n) && validTune(n as string));
+    case "riddles": return Array.isArray(v) && v.length >= min && v.every((r) => r && strs(r.a) && r.a.length > 0 && Array.isArray(r.hints) && r.hints.length === 3 && r.hints.every(str) && str(r.emoji));
+    case "letters": return typeof v === "string" && /^[A-Za-z]{5,26}$/.test(v);
+    case "emotionsOff": return Array.isArray(v) && v.length < D.EMOTION_IDS.length && v.every((x) => typeof x === "string");
+    case "soundsOff": return Array.isArray(v) && v.length <= D.SOUND_IDS.length - 4 && v.every((x) => typeof x === "string");
+    case "disabledGames": return Array.isArray(v) && v.length < GAMES.length && v.every((x) => typeof x === "string");
+    case "featuredGame": return typeof v === "string";
+    case "rules": return !!v && typeof v === "object" && (Object.keys(RULE_LIMITS) as (keyof typeof RULE_LIMITS)[]).every((k) => { const n = (v as Record<string, number>)[k]; return Number.isFinite(n) && n >= RULE_LIMITS[k][0] && n <= RULE_LIMITS[k][1]; });
+  }
+}
+
+const KEY = "pokiplay.content.v1";
+let cache: Content | null = null;
+const listeners = new Set<() => void>();
+
+export const readOverrides = (): Partial<Content> => {
+  try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; }
+};
+
+function build(): Content {
+  const o = readOverrides();
+  const out = { ...DEFAULT_CONTENT } as Record<string, unknown>;
+  (Object.keys(DEFAULT_CONTENT) as ContentKey[]).forEach((k) => { if (o[k] !== undefined && validate(k, o[k])) out[k] = o[k]; });
+  return out as Content;
+}
+const notify = () => { cache = null; listeners.forEach((l) => l()); };
+export const getContent = (): Content => (typeof window === "undefined" ? DEFAULT_CONTENT : (cache ??= build()));
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  const on = (e: StorageEvent) => { if (e.key === KEY) notify(); };
+  window.addEventListener("storage", on);
+  return () => { listeners.delete(l); window.removeEventListener("storage", on); };
+}
+export const useContent = (): Content => useSyncExternalStore(subscribe, getContent, () => DEFAULT_CONTENT);
+
+/** Admin write API. Returns false when the value is invalid (nothing is saved). */
+export function setOverride<K extends ContentKey>(key: K, value: Content[K]): boolean {
+  if (!validate(key, value)) return false;
+  const o = readOverrides(); (o as Record<string, unknown>)[key] = value;
+  localStorage.setItem(KEY, JSON.stringify(o)); notify(); void pushRemote(key, value);
+  return true;
+}
+export function resetOverride(key: ContentKey) {
+  const o = readOverrides(); delete o[key]; localStorage.setItem(KEY, JSON.stringify(o)); notify(); void pushRemote(key, null);
+}
+export function resetAllOverrides() { localStorage.removeItem(KEY); notify(); }
+export const isOverridden = (key: ContentKey) => readOverrides()[key] !== undefined;
+export function importOverrides(json: string): { ok: boolean; applied: string[]; skipped: string[] } {
+  let data: Record<string, unknown>;
+  try { data = JSON.parse(json); } catch { return { ok: false, applied: [], skipped: [] }; }
+  const applied: string[] = [], skipped: string[] = [], o = readOverrides() as Record<string, unknown>;
+  Object.entries(data).forEach(([k, v]) => { if (k in DEFAULT_CONTENT && validate(k as ContentKey, v)) { o[k] = v; applied.push(k); } else skipped.push(k); });
+  localStorage.setItem(KEY, JSON.stringify(o)); notify();
+  return { ok: true, applied, skipped };
+}
+
+// ---- optional Supabase sync (table: game_content(key text primary key, value jsonb)) — untested without keys
+async function pushRemote(key: string, value: unknown) {
+  if (!supabase) return;
+  if (value === null) await supabase.from("game_content").delete().eq("key", key);
+  else await supabase.from("game_content").upsert({ key, value });
+}
+export async function pullRemoteContent() {
+  if (!supabase) return;
+  const { data } = await supabase.from("game_content").select("key,value");
+  if (!data) return;
+  const o: Record<string, unknown> = {};
+  data.forEach((r: { key: string; value: unknown }) => { o[r.key] = r.value; });
+  localStorage.setItem(KEY, JSON.stringify(o)); notify();
+}
+
+export const useEnabledGames = (): GameMeta[] => { const c = useContent(); return GAMES.filter((g) => !c.disabledGames.includes(g.id)); };

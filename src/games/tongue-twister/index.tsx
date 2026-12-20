@@ -9,17 +9,15 @@ import { ACCENTS } from "@/config/theme";
 import { listen, speechRecognitionSupported } from "@/lib/speech";
 import { pick, similarity } from "@/lib/utils";
 import { sfx } from "@/lib/sound";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const TWISTERS = [
-  "She sells seashells by the seashore", "Peter Piper picked a peck of pickled peppers", "How much wood would a woodchuck chuck if a woodchuck could chuck wood",
-  "Betty Botter bought some butter", "Red lorry yellow lorry", "Unique New York", "Six sticky skeletons", "Fuzzy Wuzzy was a bear", "Toy boat toy boat toy boat",
-];
 
 export default function TongueTwister({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [text] = useState(() => pick(TWISTERS));
+  const content = useContent();
+  const [text] = useState(() => pick(content.twisters));
   const [step, setStep] = useState<"intro" | "gate" | "rec" | "manual" | "done">("intro");
   const [heard, setHeard] = useState("");
   const [pts, setPts] = useState(0);

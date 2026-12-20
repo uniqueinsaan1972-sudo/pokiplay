@@ -6,20 +6,17 @@ import { OptionBtn, Prompt, TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { shuffle } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
-const PUZZLES: [string, string][] = [
-  ["🌧️🐱🐶", "Raining cats and dogs"], ["🧊🍦", "Ice cream"], ["☀️🌻", "Sunflower"], ["🐝🏠", "Beehive"], ["🔥🐶", "Hot dog"],
-  ["🌙🚶", "Moonwalk"], ["🍯🌙", "Honeymoon"], ["🕷️🕸️", "Spider web"], ["🏖️🏰", "Sandcastle"], ["🐟🍟", "Fish and chips"],
-  ["🎂🎈🎁", "Birthday party"], ["⭐🐟", "Starfish"], ["🌈🦄", "Rainbow unicorn"], ["🛌🐑", "Counting sheep"], ["❄️⛄", "Snowman"],
-  ["🎤🌟", "Pop star"], ["🧊🧊⛸️", "Ice skating"], ["🍕⏰", "Pizza time"], ["🚀🌕", "To the moon"], ["🍎🥧", "Apple pie"],
-];
 const N = 5;
 
 export default function EmojiDecoder({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
-  const [qs] = useState(() => shuffle(PUZZLES).slice(0, N));
+  const content = useContent();
+  const SEC = content.rules.decoderSeconds;
+  const [qs] = useState(() => shuffle(content.puzzles).slice(0, N));
   const [i, setI] = useState(0);
   const [opts, setOpts] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -28,14 +25,14 @@ export default function EmojiDecoder({ ctx, game }: { ctx: GameCtx; game: GameMe
   const [right, setRight] = useState(0);
   const sc = useRef(0);
   const finish = () => { if (done) return; ctx.award(ctx.player.id, sc.current); setScore(sc.current); setDone(true); };
-  const left = useCountdown(ctx, 40, !done, finish);
+  const left = useCountdown(ctx, SEC, !done, finish);
 
-  useEffect(() => { if (i < N) { setOpts(shuffle([qs[i][1], ...shuffle(PUZZLES.filter((p) => p[1] !== qs[i][1])).slice(0, 3).map((p) => p[1])])); setPicked(null); } }, [i, qs]);
+  useEffect(() => { if (i < N) { setOpts(shuffle([qs[i][1], ...shuffle(content.puzzles.filter((p) => p[1] !== qs[i][1])).slice(0, 3).map((p) => p[1])])); setPicked(null); } }, [i, qs]);
 
   const answer = (o: string) => {
     if (picked) return;
     setPicked(o);
-    if (o === qs[i][1]) { sc.current += 10 + (left > 25 ? 3 : 0); setScore(sc.current); setRight((r) => r + 1); sfx.good(); } else sfx.bad();
+    if (o === qs[i][1]) { sc.current += 10 + (left > SEC * 0.6 ? 3 : 0); setScore(sc.current); setRight((r) => r + 1); sfx.good(); } else sfx.bad();
     setTimeout(() => (i + 1 >= N ? finish() : setI(i + 1)), 750);
   };
 

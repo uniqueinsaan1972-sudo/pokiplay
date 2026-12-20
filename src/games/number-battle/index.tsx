@@ -6,6 +6,7 @@ import { TurnDone, useCountdown } from "@/games/shared";
 import { ACCENTS } from "@/config/theme";
 import { sfx } from "@/lib/sound";
 import { cn } from "@/lib/utils";
+import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
@@ -21,6 +22,7 @@ function pair(): [Side, Side] { let a = expr(), b = expr(); while (a.value === b
 
 export default function NumberBattle({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
   const c = ACCENTS[game.color];
+  const SEC = useContent().rules.battleSeconds;
   const [started, setStarted] = useState(false);
   const [q, setQ] = useState(pair);
   const [score, setScore] = useState(0);
@@ -30,7 +32,7 @@ export default function NumberBattle({ ctx, game }: { ctx: GameCtx; game: GameMe
   const stats = useRef({ right: 0, total: 0 });
 
   const end = () => { if (done) return; ctx.award(ctx.player.id, score); setDone(true); };
-  const left = useCountdown(ctx, 30, started && !done, end);
+  const left = useCountdown(ctx, SEC, started && !done, end);
 
   const choose = (i: 0 | 1) => {
     if (fb || ctx.paused || done) return;
@@ -43,14 +45,14 @@ export default function NumberBattle({ ctx, game }: { ctx: GameCtx; game: GameMe
 
   if (done) return <TurnDone points={score} sub={`${stats.current.right}/${stats.current.total} correct`} onNext={ctx.finishTurn} last={ctx.turn + 1 >= ctx.totalTurns} emoji="⚔️" />;
   if (!started) return (
-    <div className="rounded-[32px] bg-white p-7 text-center shadow-card"><span className="emoji text-[64px]">⚔️</span><h2 className="mt-2 text-[26px] font-extrabold">Which is bigger?</h2><p className="mt-1 text-ink2">Tap the larger result. +10 right, −5 wrong. Streaks add bonus points. 30 seconds.</p>
+    <div className="rounded-[32px] bg-white p-7 text-center shadow-card"><span className="emoji text-[64px]">⚔️</span><h2 className="mt-2 text-[26px] font-extrabold">Which is bigger?</h2><p className="mt-1 text-ink2">Tap the larger result. +10 right, −5 wrong. Streaks add bonus points. {SEC} seconds.</p>
       <Button size="lg" full className="mt-5" onClick={() => setStarted(true)} style={{ background: c.solid, color: c.ink }}>Battle!</Button></div>
   );
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-1"><span className="rounded-full bg-ink px-3.5 py-1.5 font-mono text-[15px] font-bold text-white">{score} pts</span>{streak > 1 && <span className="rounded-full bg-orange px-3 py-1.5 text-[13px] font-extrabold">🔥 x{streak}</span>}</div>
-      <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden><motion.div className="h-full" style={{ background: left <= 5 ? "#FF6B72" : c.solid }} animate={{ width: `${(left / 30) * 100}%` }} transition={{ ease: "linear", duration: 1 }} /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden><motion.div className="h-full" style={{ background: left <= 5 ? "#FF6B72" : c.solid }} animate={{ width: `${(left / SEC) * 100}%` }} transition={{ ease: "linear", duration: 1 }} /></div>
       <div className="grid grid-cols-2 gap-3">
         {([0, 1] as const).map((i) => (
           <motion.button key={q[0].text + q[1].text + i} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} whileTap={{ scale: 0.94 }} onClick={() => choose(i)} aria-label={`Choose ${q[i].text}`}

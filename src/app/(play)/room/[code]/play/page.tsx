@@ -49,7 +49,7 @@ export default function RoomPlay() {
         <p className="text-[13px] font-bold text-ink2">Spectating · {game.title}</p>
         <h1 className="mt-1 text-[30px] font-extrabold">Game in progress</h1>
         <p className="mt-1 text-ink2">The host is running this game on their device. Pass-and-play games happen on one screen — watch the live scores here.</p>
-        {turnP && <div className="mt-5 flex items-center gap-3 rounded-[22px] bg-lime-tint p-3"><Avatar avatar={turnP.avatar} size={48} /><div><p className="text-[12px] font-bold text-ink2">Round {room.live?.round} · Now playing</p><p className="text-[18px] font-extrabold">{turnP.name}</p></div></div>}
+        {turnP && <div className="mt-5 flex items-center gap-3 rounded-[22px] bg-brand-tint p-3"><Avatar avatar={turnP.avatar} size={48} /><div><p className="text-[12px] font-bold text-ink2">Round {room.live?.round} · Now playing</p><p className="text-[18px] font-extrabold">{turnP.name}</p></div></div>}
         <ol className="mt-5 space-y-2">{ranking.map((p, i) => (
           <li key={p.id} className="flex items-center gap-3 rounded-[20px] bg-soft p-3"><span className="w-6 text-center font-mono font-bold">{i + 1}</span><Avatar avatar={p.avatar} size={40} online={isOnline(p)} /><span className="flex-1 font-extrabold">{p.name}</span><span className="font-mono text-[18px] font-bold">{room.live?.scores[p.id] ?? 0}</span></li>))}</ol>
         <Button variant="ghost" className="mt-auto" onClick={() => { leaveRoom(code); router.push("/home"); }}>Leave room</Button>

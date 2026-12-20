@@ -71,3 +71,42 @@ create or replace view leaderboard_weekly as
   select user_id, sum(score) as points from results where played_at > now() - interval '7 days' group by user_id order by points desc;
 create or replace view leaderboard_all as
   select user_id, sum(score) as points from results group by user_id order by points desc;
+
+-- ===================== ADMIN PANEL (moderation + content) =====================
+alter table profiles add column if not exists role text not null default 'user' check (role in ('user','moderator','admin'));
+alter table profiles add column if not exists banned boolean not null default false;
+alter table profiles add column if not exists ban_reason text;
+alter table profiles add column if not exists ban_until timestamptz;            -- null + banned = permanent
+alter table profiles add column if not exists identity_status text not null default 'unverified' check (identity_status in ('unverified','pending','verified','rejected'));
+alter table profiles add column if not exists identity_doc_type text;
+alter table profiles add column if not exists identity_legal_name text;
+alter table profiles add column if not exists identity_doc_last4 text;
+alter table profiles add column if not exists identity_note text;
+
+create table if not exists game_content (key text primary key, value jsonb not null, updated_at timestamptz default now());
+create table if not exists audit_log (
+  id uuid primary key default gen_random_uuid(), at timestamptz default now(),
+  admin_id uuid references profiles(id), action text not null, target text, detail text
+);
+
+create or replace function is_admin() returns boolean language sql stable security definer as $$
+  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
+$$;
+
+alter table game_content enable row level security;
+alter table audit_log enable row level security;
+create policy "content readable" on game_content for select using (true);
+create policy "admin writes content" on game_content for all using (is_admin()) with check (is_admin());
+create policy "admin reads audit" on audit_log for select using (is_admin());
+create policy "admin writes audit" on audit_log for insert with check (is_admin());
+create policy "admin manages profiles" on profiles for all using (is_admin()) with check (is_admin());
+
+-- IMPORTANT: the "own profile" policy above lets users update ANY column of their own row, including role/banned.
+-- Replace it with this column-safe version before going live:
+--   drop policy "own profile" on profiles;
+--   create policy "own profile read"   on profiles for select using (auth.uid() = id);
+--   create policy "own profile update" on profiles for update using (auth.uid() = id)
+--     with check (auth.uid() = id and role = (select role from profiles where id = auth.uid())
+--                 and banned = (select banned from profiles where id = auth.uid()));
+-- Make yourself the first admin (run once in the SQL editor):
+--   update profiles set role = 'admin' where id = '<your auth user uuid>';
