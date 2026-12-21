@@ -1,6 +1,6 @@
 export type AccentKey = "brand" | "yellow" | "blue" | "coral" | "orange" | "violet" | "aqua";
 
-export type AvatarSpec = { emoji: string; color: AccentKey };
+export type AvatarSpec = { emoji: string; color: AccentKey; photo?: string }; // photo = small data URL picked from the gallery
 
 export type Player = {
   id: string;
@@ -42,6 +42,8 @@ export type User = {
   joined: string;
   favourites: string[];
   verified: boolean;
+  badge?: string; // id of the badge shown on the profile picture
+  frame?: string; // id of the equipped avatar frame
 };
 
 export type Friend = {
@@ -90,6 +92,8 @@ export type Stats = {
   achievements: string[];
   recent: RecentPlay[];
   recentPlayers: string[];
+  badgeDates?: Record<string, number>; // badge id -> when it was earned
+  daily?: Record<string, number>; // "YYYY-MM-DD" (local day) -> points earned that day; feeds daily/weekly/monthly boards
 };
 
 export type LogEntry = { round: number; playerId: string; pts: number; note?: string };

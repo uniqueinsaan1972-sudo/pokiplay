@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BadgeCheck, ClipboardList, Gamepad2, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, SlidersHorizontal, Users, X, ExternalLink } from "lucide-react";
+import { Award, BadgeCheck, ClipboardList, Gamepad2, Inbox, LayoutGrid, LayoutDashboard, LogOut, Menu, Settings, ShieldCheck, SlidersHorizontal, Users, X, ExternalLink } from "lucide-react";
 import { LogoMark } from "@/components/cards/Logo";
 import { Button } from "@/components/buttons/Button";
 import { Field, inputCls } from "@/components/cards/ui";
@@ -16,6 +16,9 @@ const NAV = [
   { href: "/admin/identity", label: "Identity", Icon: BadgeCheck },
   { href: "/admin/content", label: "Game content", Icon: SlidersHorizontal },
   { href: "/admin/games", label: "Games", Icon: Gamepad2 },
+  { href: "/admin/sections", label: "Game sections", Icon: LayoutGrid },
+  { href: "/admin/badges", label: "Badges", Icon: Award },
+  { href: "/admin/inbox", label: "Inbox", Icon: Inbox },
   { href: "/admin/audit", label: "Audit log", Icon: ClipboardList },
   { href: "/admin/settings", label: "Settings", Icon: Settings },
 ];

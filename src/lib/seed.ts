@@ -28,15 +28,3 @@ export const SEED_NOTIFS: Notif[] = [
   { id: "n4", kind: "achievement", title: "Achievement unlocked: First Steps", body: "Finish your first game to earn this badge.", at: now - 26 * 3600e3, read: true },
   { id: "n5", kind: "system", title: "Welcome to POKIPLAY", body: "Create a room, invite friends and play 17 mini-games.", at: now - 48 * 3600e3, read: true },
 ];
-
-export const LEADERBOARD_SEED = [
-  { id: "f1", name: "Maya", avatar: { emoji: "🦊", color: "orange" as const }, weekly: 412, monthly: 1630, all: 9420, friend: true },
-  { id: "l2", name: "Jules", avatar: { emoji: "🐧", color: "blue" as const }, weekly: 388, monthly: 1710, all: 12100, friend: false },
-  { id: "f4", name: "Kai", avatar: { emoji: "🐙", color: "aqua" as const }, weekly: 351, monthly: 1290, all: 7310, friend: true },
-  { id: "f2", name: "Zayn", avatar: { emoji: "🐼", color: "blue" as const }, weekly: 322, monthly: 1480, all: 8800, friend: true },
-  { id: "l5", name: "Priya", avatar: { emoji: "🌈", color: "coral" as const }, weekly: 280, monthly: 990, all: 6020, friend: false },
-  { id: "f3", name: "Luna", avatar: { emoji: "🦄", color: "violet" as const }, weekly: 244, monthly: 1120, all: 5490, friend: true },
-  { id: "l7", name: "Diego", avatar: { emoji: "🦁", color: "orange" as const }, weekly: 201, monthly: 840, all: 4800, friend: false },
-  { id: "f5", name: "Ava", avatar: { emoji: "🐸", color: "brand" as const }, weekly: 160, monthly: 702, all: 3300, friend: true },
-  { id: "l9", name: "Tariq", avatar: { emoji: "🤖", color: "aqua" as const }, weekly: 120, monthly: 560, all: 2750, friend: false },
-];

@@ -82,3 +82,16 @@ Admin → Content → choose a game → **Game image**. Recommended 1600×1000 p
 
 ## About the developer
 Edit `src/config/developer.ts` (name, story, thanks, social links). Page: `/developer`.
+
+
+## Admin controls (summary)
+| Admin page | Controls |
+|---|---|
+| Badges | badge name, symbol, tier, level, mission, target, prize, bonus points, visibility |
+| Game sections | section names, order, visibility, which games appear in each |
+| Game content → (game) → Game image | picture per game (replaces the emoji) |
+| Users | ban (reason + days or permanent) and lift ban; real users when Supabase is configured |
+| Inbox | player feedback and reports |
+
+## Supabase setup order
+1. Run `supabase/schema.sql` (the whole file, once). 2. Make yourself admin (`update profiles set role='admin' where id='<your uid>'`). 3. Add the env vars. The last blocks of the file create the `game-art` bucket, a profile row for every sign-up, `bans` and `inbox`.

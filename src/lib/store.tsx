@@ -8,7 +8,11 @@ import { configureSound } from "@/lib/sound";
 import { uid } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { gameById } from "@/config/games";
-import { banText, getActiveBan, syncStats, upsertFromApp, userKey } from "@/lib/moderation";
+import { syncStats, upsertFromApp, userKey } from "@/lib/moderation";
+import { badgeProgress } from "@/config/badges";
+import { getContent } from "@/lib/content";
+import { addDaily, fetchMyServerTotal, pushScore } from "@/lib/leaderboard";
+import { supabase } from "@/lib/supabase";
 
 type State = {
   ready: boolean;
@@ -33,7 +37,9 @@ type Action =
   | { t: "set"; p: Partial<State> }
   | { t: "settings"; p: Partial<Settings> }
   | { t: "user"; p: Partial<User> }
-  | { t: "result"; result: GameResult; stats: Stats; notifs: Notif[] };
+  | { t: "result"; result: GameResult; stats: Stats; notifs: Notif[] }
+  | { t: "stats"; stats: Stats; notifs: Notif[] }
+  | { t: "raise"; points: number };
 
 function reducer(s: State, a: Action): State {
   switch (a.t) {
@@ -42,10 +48,31 @@ function reducer(s: State, a: Action): State {
     case "settings": return { ...s, settings: { ...s.settings, ...a.p } };
     case "user": return s.user ? { ...s, user: { ...s.user, ...a.p } } : s;
     case "result": return { ...s, lastResult: a.result, stats: a.stats, notifs: [...a.notifs, ...s.notifs] };
+    case "stats": return { ...s, stats: { ...a.stats, points: Math.max(a.stats.points, s.stats.points) }, notifs: [...a.notifs, ...s.notifs] };
+    case "raise": return a.points > s.stats.points ? { ...s, stats: { ...s.stats, points: a.points } } : s; // points only ever go up
   }
 }
 
 const KEY = "pokiplay.state.v1";
+
+/** Award every admin-defined badge whose mission is complete (bonus points can chain into more badges). */
+function awardBadges(start: Stats): { stats: Stats; notifs: Notif[]; bonus: number } {
+  const defs = getContent().badges.filter((b) => b.enabled);
+  let stats = start;
+  const notifs: Notif[] = [];
+  let bonus = 0;
+  for (let pass = 0; pass < 4; pass++) {
+    const dates = stats.badgeDates ?? {};
+    const fresh = defs.filter((b) => !dates[b.id] && badgeProgress(b, stats) >= b.target);
+    if (!fresh.length) break;
+    const now = Date.now();
+    const add = fresh.reduce((n, b) => n + Math.max(0, b.bonus), 0);
+    bonus += add;
+    stats = { ...stats, points: stats.points + add, daily: addDaily(stats.daily, add), badgeDates: { ...dates, ...Object.fromEntries(fresh.map((b) => [b.id, now])) } };
+    fresh.forEach((b) => notifs.push({ id: uid("n"), kind: "achievement", title: `Badge unlocked: ${b.name}`, body: b.reward ? `${b.mission} · Reward: ${b.reward}` : b.mission, at: now, read: false }));
+  }
+  return { stats, notifs, bonus };
+}
 
 type Ctx = State & {
   finishOnboarding: () => void;
@@ -57,6 +84,7 @@ type Ctx = State & {
   toggleFavourite: (gameId: string) => void;
   startSession: (s: Session) => void;
   recordResult: (r: Omit<GameResult, "newAchievements">) => GameResult;
+  syncBadges: () => void;
   setLastResult: (r: GameResult | null) => void;
   markRead: (id: string, read?: boolean) => void;
   markAllRead: () => void;
@@ -96,25 +124,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem(KEY, JSON.stringify(persist)); } catch { /* quota */ }
   }, [state]);
 
-  // Moderation: register the player for the admin panel and enforce bans (checked on change, every 8s and across tabs)
+  // Moderation: register the player for the admin panel. Bans are shown by <BanGate/> (full-screen, cannot be closed).
   const uEmail = state.user?.email, uName = state.user?.username;
   useEffect(() => {
     if (!state.ready || !uEmail || !uName) return;
-    const key = userKey(uEmail, uName);
-    const check = () => {
-      const ban = getActiveBan(key);
-      if (!ban) return;
-      try { sessionStorage.setItem("pokiplay.banmsg", banText(ban)); } catch { /* ignore */ }
-      dispatch({ t: "set", p: { user: null, session: null } });
-      window.location.href = "/auth/login";
-    };
     upsertFromApp({ email: uEmail, username: uName, avatar: state.user!.avatar, emailVerified: state.user!.verified });
-    check();
-    const id = setInterval(check, 8000);
-    window.addEventListener("storage", check);
-    return () => { clearInterval(id); window.removeEventListener("storage", check); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ready, uEmail, uName]);
+
+  // Signed-in (Supabase) players: if the server holds more points than this device (new phone, cleared browser), raise ours to match.
+  useEffect(() => {
+    if (!state.ready || !state.user || !supabase) return;
+    let alive = true;
+    void fetchMyServerTotal().then((t) => { if (alive && t && t.points > 0) dispatch({ t: "raise", points: t.points }); });
+    return () => { alive = false; };
+  }, [state.ready, state.user?.username]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // apply settings to the document
   const st = state.settings;
@@ -167,7 +191,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...state.stats,
       played: state.stats.played + 1,
       wins: state.stats.wins + (iWon ? 1 : 0),
-      points: state.stats.points + myScore,
+      points: state.stats.points + Math.max(0, myScore),
+      daily: addDaily(state.stats.daily, myScore),
       perGame: { ...state.stats.perGame, [r.gameId]: { played: prev.played + 1, wins: prev.wins + (iWon ? 1 : 0), best: Math.max(prev.best, myScore) } },
       recent: [{ gameId: r.gameId, at: r.at, rank, score: myScore, players: r.players.length }, ...state.stats.recent].slice(0, 12),
       recentPlayers: Array.from(new Set([...r.players.filter((p) => !p.isMe).map((p) => p.name), ...state.stats.recentPlayers])).slice(0, 12),
@@ -178,11 +203,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const notifs: Notif[] = fresh.map((a) => ({ id: uid("n"), kind: "achievement", title: `Achievement unlocked: ${a.title}`, body: a.desc, at: Date.now(), read: false }));
     const g = gameById(r.gameId);
     if (g) notifs.push({ id: uid("n"), kind: "game", title: `${g.title} finished`, body: iWon ? `You won with ${myScore} points!` : `You finished #${rank} with ${myScore} points.`, at: Date.now(), read: false });
+    const aw = awardBadges(stats); // admin-defined badges
+    notifs.push(...aw.notifs);
     const result: GameResult = { ...r, newAchievements: fresh.map((a) => a.id) };
-    dispatch({ t: "result", result, stats, notifs });
-    if (state.user) syncStats(userKey(state.user.email, state.user.username), { played: stats.played, wins: stats.wins, points: stats.points });
+    dispatch({ t: "result", result, stats: aw.stats, notifs });
+    void pushScore(r.gameId, myScore, rank, r.players.length); // shared leaderboard (Supabase accounts only)
+    if (aw.bonus > 0) void pushScore("badge-bonus", aw.bonus, 0, 1);
+    if (state.user) syncStats(userKey(state.user.email, state.user.username), { played: aw.stats.played, wins: aw.stats.wins, points: aw.stats.points });
     return result;
   }, [state.stats, state.user]);
+
+  const syncBadges = useCallback(() => { const aw = awardBadges(state.stats); if (aw.notifs.length) { dispatch({ t: "stats", stats: aw.stats, notifs: aw.notifs }); if (aw.bonus > 0) void pushScore("badge-bonus", aw.bonus, 0, 1); } }, [state.stats]);
 
   const markRead = useCallback((id: string, read = true) => dispatch({ t: "set", p: { notifs: state.notifs.map((n) => (n.id === id ? { ...n, read } : n)) } }), [state.notifs]);
   const markAllRead = useCallback(() => dispatch({ t: "set", p: { notifs: state.notifs.map((n) => ({ ...n, read: true })) } }), [state.notifs]);
@@ -206,8 +237,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     ...state, finishOnboarding, login, guest, logout, updateUser, updateSettings, toggleFavourite, startSession,
-    recordResult, setLastResult, markRead, markAllRead, respondFriend, addFriend, removeFriend, pushNotif, rememberCode,
-  }), [state, finishOnboarding, login, guest, logout, updateUser, updateSettings, toggleFavourite, startSession, recordResult, setLastResult, markRead, markAllRead, respondFriend, addFriend, removeFriend, pushNotif, rememberCode]);
+    recordResult, syncBadges, setLastResult, markRead, markAllRead, respondFriend, addFriend, removeFriend, pushNotif, rememberCode,
+  }), [state, finishOnboarding, login, guest, logout, updateUser, updateSettings, toggleFavourite, startSession, recordResult, syncBadges, setLastResult, markRead, markAllRead, respondFriend, addFriend, removeFriend, pushNotif, rememberCode]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

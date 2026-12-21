@@ -14,6 +14,7 @@ import { sfx } from "@/lib/sound";
 const MOBILE = [
   { href: "/home", label: "Home", Icon: Home },
   { href: "/games", label: "Games", Icon: Gamepad2 },
+  { href: "/leaderboard", label: "Ranks", Icon: Trophy },
   { href: "/friends", label: "Friends", Icon: Users },
   { href: "/profile", label: "Profile", Icon: UserRound },
 ];
@@ -75,11 +76,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* floating glass tab bar (iPhone style) */}
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-5 pb-[max(14px,env(safe-area-inset-bottom))] md:hidden">
-        <div className="glass flex w-full max-w-[380px] items-center justify-between rounded-full p-1.5">
+        <div className="glass flex w-full max-w-[420px] items-center justify-between rounded-full p-1.5">
           {MOBILE.map(({ href, label, Icon }) => {
             const a = isActive(path, href);
             return (
-              <Link key={href} href={href} onClick={() => sfx.tap()} aria-current={a ? "page" : undefined} className="relative flex h-[58px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full">
+              <Link key={href} href={href} onClick={() => sfx.tap()} aria-current={a ? "page" : undefined} className="relative flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full">
                 {a && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-white shadow-[0_4px_14px_rgba(23,25,29,.12)] ring-1 ring-line/60" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
                 <motion.span className="relative" animate={{ scale: a ? 1.08 : 1, y: a ? -1 : 0 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>
                   <Icon className={cn("h-[23px] w-[23px]", a ? "text-ink" : "text-ink2")} strokeWidth={a ? 2.6 : 2} aria-hidden />

@@ -124,3 +124,110 @@ create policy "game art public read" on storage.objects for select using (bucket
 create policy "game art admin insert" on storage.objects for insert with check (bucket_id = 'game-art' and public.is_admin());
 create policy "game art admin update" on storage.objects for update using (bucket_id = 'game-art' and public.is_admin());
 create policy "game art admin delete" on storage.objects for delete using (bucket_id = 'game-art' and public.is_admin());
+
+-- ============================================================
+-- PROFILES FOR EVERY SIGN-UP + BANS + FEEDBACK INBOX
+-- Run once in the Supabase SQL editor (needs the is_admin() function from the ADMIN PANEL section above).
+-- ============================================================
+alter table profiles alter column avatar_color set default 'brand';
+
+-- 1) Every new sign-up automatically gets a profiles row (the app never created one before).
+create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+declare base text; uname text;
+begin
+  base := regexp_replace(coalesce(nullif(new.raw_user_meta_data->>'username',''), split_part(new.email,'@',1), 'player'), '[^A-Za-z0-9_]', '', 'g');
+  if char_length(base) < 3 then base := 'player'; end if;
+  uname := left(base, 12) || '_' || left(replace(new.id::text,'-',''), 3);
+  insert into public.profiles (id, username) values (new.id, uname) on conflict (id) do nothing;
+  return new;
+exception when unique_violation then
+  insert into public.profiles (id, username) values (new.id, 'player_' || left(replace(new.id::text,'-',''), 8)) on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+-- ...and everyone who already signed up gets one too.
+insert into public.profiles (id, username)
+select u.id, left(regexp_replace(coalesce(nullif(u.raw_user_meta_data->>'username',''), split_part(u.email,'@',1)), '[^A-Za-z0-9_]', '', 'g'), 12) || '_' || left(replace(u.id::text,'-',''), 3)
+from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)
+on conflict do nothing;
+
+-- 2) Bans. Kept in their own table so the reason is private: a player can only read THEIR OWN rows (profiles is readable by everyone).
+create table if not exists bans (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  reason text not null check (char_length(reason) between 3 and 300),
+  issued_at timestamptz not null default now(),
+  until timestamptz,                       -- null = permanent
+  issued_by text default 'POKIPLAY Moderation',
+  lifted_at timestamptz
+);
+create index if not exists bans_user_idx on bans (user_id, issued_at desc);
+alter table bans enable row level security;
+drop policy if exists "own bans readable" on bans;
+drop policy if exists "admin manages bans" on bans;
+create policy "own bans readable" on bans for select using (auth.uid() = user_id or is_admin());
+create policy "admin manages bans" on bans for all using (is_admin()) with check (is_admin());
+grant select, insert, update, delete on bans to authenticated;
+
+-- 3) Feedback + reports from Settings → admin Inbox.
+create table if not exists inbox (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('feedback','report')),
+  category text,
+  rating int check (rating between 1 and 5),
+  target text,
+  message text not null check (char_length(message) between 10 and 500),
+  from_user uuid references profiles(id) on delete set null,
+  from_name text,
+  status text not null default 'new' check (status in ('new','seen','resolved')),
+  created_at timestamptz default now()
+);
+alter table inbox enable row level security;
+drop policy if exists "send feedback" on inbox;
+drop policy if exists "admin reads inbox" on inbox;
+drop policy if exists "admin updates inbox" on inbox;
+create policy "send feedback" on inbox for insert with check (auth.uid() is not null and (from_user is null or from_user = auth.uid()));
+create policy "admin reads inbox" on inbox for select using (is_admin());
+create policy "admin updates inbox" on inbox for update using (is_admin()) with check (is_admin());
+grant insert, select, update on inbox to authenticated;
+
+-- ============================================================
+-- REAL LEADERBOARD (daily / weekly / monthly / all-time)
+-- Run once in the Supabase SQL editor. Replaces the old fake/demo rivals.
+-- ============================================================
+-- 1) A player may only ADD their own results. No update/delete, so points can never go down.
+--    (The old "own results" policy allowed "for all", which let a user delete or rewrite their results.)
+drop policy if exists "own results" on results;
+drop policy if exists "own results insert" on results;
+drop policy if exists "own results select" on results;
+create policy "own results insert" on results for insert with check (auth.uid() = user_id and score between 0 and 10000);
+create policy "own results select" on results for select using (auth.uid() = user_id);
+-- "leaderboard read" (select using true) from above is kept, so everyone can read scores.
+create index if not exists results_user_time_idx on results (user_id, played_at desc);
+create index if not exists results_time_idx on results (played_at desc);
+
+-- 2) One call returns the ranked board with names + avatars. Calendar periods in the viewer's time zone (week starts Monday).
+create or replace function public.leaderboard_top(p_period text default 'weekly', p_tz text default 'UTC', p_limit int default 100)
+returns table (user_id uuid, username text, avatar_emoji text, avatar_color text, points bigint, games bigint)
+language plpgsql stable security definer set search_path = public as $$
+declare since timestamptz; zone text := coalesce(nullif(p_tz, ''), 'UTC');
+begin
+  begin perform now() at time zone zone; exception when others then zone := 'UTC'; end;
+  since := case p_period
+    when 'daily'   then date_trunc('day',   now() at time zone zone) at time zone zone
+    when 'weekly'  then date_trunc('week',  now() at time zone zone) at time zone zone
+    when 'monthly' then date_trunc('month', now() at time zone zone) at time zone zone
+    else '-infinity'::timestamptz end;
+  return query
+    select p.id, p.username, p.avatar_emoji, p.avatar_color, sum(r.score)::bigint, count(*)::bigint
+    from results r join profiles p on p.id = r.user_id
+    where r.played_at >= since
+      and not exists (select 1 from bans b where b.user_id = r.user_id and b.lifted_at is null and (b.until is null or b.until > now()))
+    group by p.id, p.username, p.avatar_emoji, p.avatar_color
+    having sum(r.score) > 0
+    order by 5 desc, 2 asc
+    limit least(greatest(p_limit, 1), 200);
+end $$;
+grant execute on function public.leaderboard_top(text, text, int) to anon, authenticated;

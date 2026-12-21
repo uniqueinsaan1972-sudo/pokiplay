@@ -7,6 +7,7 @@ import "@fontsource/noto-color-emoji/emoji-400.css";
 import "./globals.css";
 import { AppProvider } from "@/lib/store";
 import { Toaster } from "@/components/modals/Toaster";
+import { BanGate } from "@/components/modals/BanGate";
 import { MotionRoot } from "@/components/animations/MotionRoot";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AppProvider>
           <MotionRoot>{children}</MotionRoot>
           <Toaster />
+          <BanGate />
         </AppProvider>
       </body>
     </html>

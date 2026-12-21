@@ -4,6 +4,8 @@ import * as D from "@/config/content-defaults";
 import { GAMES } from "@/config/games";
 import { validTune } from "@/lib/tunes";
 import { supabase } from "@/lib/supabase";
+import { BADGES_DEFAULT, METRICS, TIER_IDS, type BadgeDef } from "@/config/badges";
+import { SECTIONS_DEFAULT, type GameSection } from "@/config/sections";
 import type { GameMeta } from "@/types";
 
 /**
@@ -13,7 +15,7 @@ import type { GameMeta } from "@/types";
  */
 export type Content = {
   dares: string[]; phrases: string[]; tunes: Record<string, string>; twisters: string[]; starters: string[];
-  relay: string[]; art: Record<string, string>; faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
+  relay: string[]; art: Record<string, string>; badges: BadgeDef[]; sections: GameSection[]; faces: string[]; filters: { id: string; css: string }[]; stickers: string[];
   puzzles: [string, string][]; words: [string, string][]; riddles: D.Riddle[]; lines: string[];
   cats: [string, string][]; letters: string; emotionsOff: string[]; soundsOff: string[];
   rules: typeof D.RULES_DEFAULT; disabledGames: string[]; featuredGame: string;
@@ -21,7 +23,7 @@ export type Content = {
 export type ContentKey = keyof Content;
 
 export const DEFAULT_CONTENT: Content = {
-  dares: D.DARES_DEFAULT, relay: D.RELAY_DEFAULT, art: {}, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
+  dares: D.DARES_DEFAULT, relay: D.RELAY_DEFAULT, art: {}, badges: BADGES_DEFAULT, sections: SECTIONS_DEFAULT, phrases: D.PHRASES_DEFAULT, tunes: D.TUNES_DEFAULT, twisters: D.TWISTERS_DEFAULT, starters: D.STARTERS_DEFAULT,
   faces: D.FACES_DEFAULT, filters: D.FILTERS_DEFAULT, stickers: D.STICKERS_DEFAULT, puzzles: D.PUZZLES_DEFAULT, words: D.WORDS_DEFAULT,
   riddles: D.MYSTERIES_DEFAULT, lines: D.LINES_DEFAULT, cats: D.CATS_DEFAULT, letters: D.LETTERS_DEFAULT, emotionsOff: [], soundsOff: [],
   rules: D.RULES_DEFAULT, disabledGames: [], featuredGame: "",
@@ -38,6 +40,22 @@ export const RULE_LIMITS: Record<keyof typeof D.RULES_DEFAULT, [number, number]>
 
 const str = (x: unknown): x is string => typeof x === "string" && x.trim().length > 0;
 const strs = (x: unknown): x is string[] => Array.isArray(x) && x.every(str);
+
+const validBadge = (b: unknown): boolean => {
+  const x = b as BadgeDef;
+  return !!x && typeof x === "object" && /^[a-z0-9-]{2,30}$/.test(x.id) && typeof x.name === "string" && x.name.trim().length >= 2 && x.name.length <= 24
+    && typeof x.symbol === "string" && x.symbol.length >= 1 && x.symbol.length <= 8 && TIER_IDS.includes(x.tier)
+    && Number.isInteger(x.level) && x.level >= 1 && x.level <= 9 && typeof x.mission === "string" && x.mission.trim().length >= 4 && x.mission.length <= 120
+    && METRICS.some((m) => m.id === x.metric && (!m.needsGame || GAMES.some((g) => g.id === x.gameId)))
+    && Number.isFinite(x.target) && x.target >= 1 && x.target <= 1_000_000 && typeof x.reward === "string" && x.reward.length <= 60
+    && Number.isFinite(x.bonus) && x.bonus >= 0 && x.bonus <= 10_000 && typeof x.enabled === "boolean";
+};
+const validSection = (s: unknown): boolean => {
+  const x = s as GameSection;
+  return !!x && typeof x === "object" && /^[a-z0-9-]{2,30}$/.test(x.id) && typeof x.title === "string" && x.title.trim().length >= 1 && x.title.length <= 28
+    && typeof x.emoji === "string" && x.emoji.length <= 12 && typeof x.visible === "boolean"
+    && Array.isArray(x.gameIds) && x.gameIds.length <= 40 && x.gameIds.every((id) => GAMES.some((g) => g.id === id));
+};
 
 /** Game image sources we accept: a compressed data URL (Demo Mode), an https URL (Supabase Storage / CDN) or a /public path. */
 export const validArtUrl = (u: unknown): u is string =>
@@ -57,6 +75,8 @@ export function validate(key: ContentKey, v: unknown): boolean {
     case "filters": return Array.isArray(v) && v.length >= min && v.every((f) => f && str(f.id) && str(f.css));
     case "tunes": return !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length >= min && Object.entries(v as Record<string, unknown>).every(([k, n]) => str(k) && str(n) && validTune(n as string));
     case "riddles": return Array.isArray(v) && v.length >= min && v.every((r) => r && strs(r.a) && r.a.length > 0 && Array.isArray(r.hints) && r.hints.length === 3 && r.hints.every(str) && str(r.emoji));
+    case "badges": return Array.isArray(v) && v.length <= 60 && new Set((v as BadgeDef[]).map((b) => b?.id)).size === v.length && (v as BadgeDef[]).every(validBadge);
+    case "sections": return Array.isArray(v) && v.length <= 20 && new Set((v as GameSection[]).map((s) => s?.id)).size === v.length && (v as GameSection[]).every(validSection);
     case "art": return !!v && typeof v === "object" && !Array.isArray(v) && Object.entries(v as Record<string, unknown>).every(([id, u]) => GAMES.some((g) => g.id === id) && validArtUrl(u));
     case "letters": return typeof v === "string" && /^[A-Za-z]{5,26}$/.test(v);
     case "emotionsOff": return Array.isArray(v) && v.length < D.EMOTION_IDS.length && v.every((x) => typeof x === "string");

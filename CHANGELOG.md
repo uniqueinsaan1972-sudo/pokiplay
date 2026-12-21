@@ -1,3 +1,29 @@
+## Real leaderboard + Ranks tab on mobile
+- **No more fake players.** The demo rivals (Maya, Jules, Kai…) are gone. The board only lists real players.
+- **Daily / Weekly / Monthly / All-time** now each use their own period points (a per-day points ledger in `stats.daily`). Before, every tab showed the all-time total.
+- **Points never go down:** ledger only adds, the store only raises points, and (Supabase) a new phone or cleared browser restores your total from the server.
+- **Shared board with Supabase:** each finished game is saved to `results`; `leaderboard_top()` ranks everyone. Run the new SQL at the end of `supabase/schema.sql`. Banned players are hidden.
+- **Mobile:** new Ranks (trophy) tab in the bottom bar.
+- Guests are not ranked on the shared board (no account); Demo Mode shows only this device's player.
+- Friends tab removed from the leaderboard (friends are still demo data).
+- Typecheck and `next build` pass. Not tested in a browser or against a live Supabase project.
+
+## Profile system, badges & frames, settings hub, game sections, ban notice
+- **Profile picture from the gallery** (resized to a 256px square in the browser, never uploaded). Edit profile → "Choose from gallery".
+- **Badges (admin-defined):** Admin → Badges. Each badge has a symbol, tier colour (Rookie → Mythic), level 1–9, a mission (what counts + target), prize text and bonus points. Players earn them automatically after a game or when opening their profile, and can show one in the top-right corner of their picture (also on the leaderboard).
+- **Frames:** Copper (5 games) → Bronze 10 → Silver 25 → Gold 50 → Platinum 100 → Diamond 250 → Master 500 → Beast 999, plus Champion (50 wins) and Top 10 (leaderboard). Premium tiers have animated rings. Best unlocked frame is auto-equipped; players can pick or turn it off.
+- **Profile page:** hero with frame + badge, stat tiles, and an animated accordion: Achievements, Frames, Top playing games, Recent game history (opening one collapses the others).
+- **Leaderboard:** frames + badges on every row, gold/silver/bronze podium and top-3 rows.
+- **Settings is now a hub:** Account, Profile, Privacy, Notifications, Sound, Appearance, Accessibility, Help and support, About the developer, then Feedback and Report a problem. Each opens its own page (`/settings/<section>`).
+- **Feedback & reports** go to the admin **Inbox** (Supabase `inbox` table; in Demo Mode this browser only).
+- **Game sections** (Popular, Top picks, Best with cousins, New & fresh…) are controlled from Admin → Game sections: rename, reorder, hide, add, choose games. Shown on the Games page and Home.
+- **Ban notice:** a banned player sees a full-screen notice that cannot be closed (reason, date issued, duration/end date, case ID, appeal link, log out). With Supabase, bans are stored in a private `bans` table and checked every 30 s; Admin → Users now lists real Supabase profiles and writes bans/lifts to it.
+- **Home** rebuilt mobile-first (greeting + profile picture, two big buttons, stats strip, swipeable rows).
+- Supabase: new SQL (profile row on sign-up, `bans`, `inbox`) — see `supabase/schema.sql` (end of file).
+- With Supabase on, identity verification is hidden (identity details must not be stored in the public `profiles` table) and "Delete user" must be done in the Supabase dashboard.
+
+Not verified: nothing here was built or run in the authoring sandbox. Leaderboard rivals are still demo data; real leaderboards, friends and cross-device profile pictures need more Supabase work.
+
 ## Admin game images + About the developer
 - **Admin → Content → (pick a game) → "Game image":** upload a picture per game (drag & drop or file picker). It replaces the emoji artwork everywhere: library cards, game page, room game picker, join page, profile, admin lists. "Use emoji again" restores the default. Images are resized to ≤1280px and compressed to WebP in the browser.
 - **Storage:** Demo Mode keeps the image in this browser only; with Supabase it uploads to the public `game-art` Storage bucket (SQL at the end of `supabase/schema.sql`) so every player sees it.

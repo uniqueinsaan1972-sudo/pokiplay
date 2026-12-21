@@ -20,6 +20,9 @@ export type AdminUser = {
 };
 export type AuditEntry = { id: string; at: number; admin: string; action: string; target: string; detail: string };
 
+import { supabase } from "@/lib/supabase";
+import { toast } from "@/lib/toast";
+
 const UK = "pokiplay.admin.users.v1", AK = "pokiplay.admin.audit.v1";
 export const GUEST_EMAIL = "guest@pokiplay.app";
 export const userKey = (email: string, username: string) => (email.toLowerCase() === GUEST_EMAIL ? `guest:${username.toLowerCase()}` : email.toLowerCase());
@@ -58,8 +61,58 @@ function subscribe(l: () => void) {
 }
 const EMPTY_U: AdminUser[] = [], EMPTY_A: AuditEntry[] = [];
 
+/* ---------- Supabase mode: real users + bans (profiles + bans tables; see supabase/schema.sql) ---------- */
+let remoteLoaded = false, remoteLoading = false;
+const remoteAdmins = new Set<string>(); // real admins are shown as "moderator" and never demoted from here
+const ts = (v: string | null | undefined) => (v ? Date.parse(v) : 0);
+
+export async function refreshRemoteUsers() {
+  if (!supabase || remoteLoading) return;
+  remoteLoading = true;
+  const [p, b] = await Promise.all([
+    supabase.from("profiles").select("id,username,avatar_emoji,avatar_color,created_at,role").limit(1000),
+    supabase.from("bans").select("user_id,reason,issued_at,until,issued_by,lifted_at").order("issued_at", { ascending: false }).limit(3000),
+  ]);
+  remoteLoading = false; remoteLoaded = true;
+  if (p.error || !p.data) { toast("Couldn't load users from Supabase — check that the SQL in supabase/schema.sql was run and you're signed in as admin", "⚠️"); ucache = []; emit(); return; }
+  const hist = new Map<string, Ban[]>();
+  (b.data ?? []).forEach((r) => {
+    const ban: Ban = { reason: r.reason, at: ts(r.issued_at), until: r.until ? ts(r.until) : null, by: r.issued_by ?? "admin", liftedAt: r.lifted_at ? ts(r.lifted_at) : undefined };
+    hist.set(r.user_id, [...(hist.get(r.user_id) ?? []), ban]);
+  });
+  ucache = p.data.map((r): AdminUser => {
+    const h = hist.get(r.id) ?? [];
+    const active = h.find((x) => !x.liftedAt && (x.until === null || x.until > Date.now()));
+    if (r.role === "admin") remoteAdmins.add(r.id);
+    return { id: r.id, username: r.username, email: "", avatar: { emoji: r.avatar_emoji ?? "😎", color: (r.avatar_color === "lime" ? "brand" : r.avatar_color) ?? "brand" }, joined: ts(r.created_at), lastSeen: ts(r.created_at),
+      country: "—", device: "—", emailVerified: true, identity: { status: "unverified" }, status: active ? "banned" : "active", ban: active, banHistory: h,
+      notes: r.role === "admin" ? "Admin account" : "", role: r.role === "user" ? "user" : "moderator", stats: { played: 0, wins: 0, points: 0, reports: 0 } };
+  });
+  emit();
+}
+
+/** Write a change made in the admin panel to Supabase (ban / lift / role). Other fields stay local to the panel. */
+async function pushRemote(old: AdminUser, nu: AdminUser) {
+  if (!supabase) return;
+  try {
+    if (nu.ban && (!old.ban || nu.ban.at !== old.ban.at)) {
+      const { error } = await supabase.from("bans").insert({ user_id: nu.id, reason: nu.ban.reason, issued_at: new Date(nu.ban.at).toISOString(), until: nu.ban.until === null ? null : new Date(nu.ban.until).toISOString(), issued_by: nu.ban.by });
+      if (error) throw error;
+    }
+    if (old.status === "banned" && nu.status === "active") {
+      const { error } = await supabase.from("bans").update({ lifted_at: new Date().toISOString() }).eq("user_id", nu.id).is("lifted_at", null);
+      if (error) throw error;
+    }
+    if (old.role !== nu.role && !remoteAdmins.has(nu.id)) {
+      const { error } = await supabase.from("profiles").update({ role: nu.role }).eq("id", nu.id);
+      if (error) throw error;
+    }
+  } catch { toast("That change couldn't be saved to Supabase", "⚠️"); void refreshRemoteUsers(); }
+}
+
 export function loadUsers(): AdminUser[] {
   if (typeof window === "undefined") return EMPTY_U;
+  if (supabase) { if (!remoteLoaded && !remoteLoading) void refreshRemoteUsers(); return ucache ?? EMPTY_U; }
   if (ucache) return ucache;
   try {
     const raw = localStorage.getItem(UK);
@@ -68,7 +121,7 @@ export function loadUsers(): AdminUser[] {
   } catch { ucache = []; }
   return ucache!;
 }
-const saveUsers = (u: AdminUser[]) => { localStorage.setItem(UK, JSON.stringify(u)); emit(); };
+const saveUsers = (u: AdminUser[]) => { if (supabase) { ucache = u; emit(); return; } localStorage.setItem(UK, JSON.stringify(u)); emit(); };
 export const useUsers = () => useSyncExternalStore(subscribe, loadUsers, () => EMPTY_U);
 
 export function loadAudit(): AuditEntry[] {
@@ -81,13 +134,21 @@ export const useAudit = () => useSyncExternalStore(subscribe, loadAudit, () => E
 export function logAudit(action: string, target: string, detail = "", admin = "admin") {
   const e: AuditEntry = { id: Math.random().toString(36).slice(2, 9), at: Date.now(), admin, action, target, detail };
   localStorage.setItem(AK, JSON.stringify([e, ...loadAudit()].slice(0, 500))); emit();
+  if (supabase) void supabase.auth.getSession().then(({ data }) => supabase!.from("audit_log").insert({ admin_id: data.session?.user.id ?? null, action, target, detail })); // server-side trail (best effort)
 }
 export function clearAudit() { localStorage.removeItem(AK); emit(); }
 
-const patchUser = (id: string, fn: (u: AdminUser) => AdminUser) => saveUsers(loadUsers().map((u) => (u.id === id ? fn(u) : u)));
+const patchUser = (id: string, fn: (u: AdminUser) => AdminUser) => {
+  if (supabase) {
+    const old = loadUsers().find((u) => u.id === id); if (!old) return;
+    const nu = fn(old); saveUsers(loadUsers().map((u) => (u.id === id ? nu : u))); void pushRemote(old, nu); return;
+  }
+  saveUsers(loadUsers().map((u) => (u.id === id ? fn(u) : u)));
+};
 
 /** Called by the app when someone signs up / logs in so they appear in the admin panel. */
 export function upsertFromApp(p: { email: string; username: string; avatar: AvatarSpec; emailVerified?: boolean }) {
+  if (supabase) return; // real users come from the profiles table
   const id = userKey(p.email, p.username);
   const users = loadUsers();
   const ex = users.find((u) => u.id === id);
@@ -95,7 +156,7 @@ export function upsertFromApp(p: { email: string; username: string; avatar: Avat
   saveUsers([{ id, username: p.username, email: p.email, avatar: p.avatar, joined: Date.now(), lastSeen: Date.now(), country: "—", device: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 40) : "—",
     emailVerified: p.emailVerified ?? false, identity: { status: "unverified" }, status: "active", banHistory: [], notes: "", role: "user", stats: { played: 0, wins: 0, points: 0, reports: 0 } }, ...users]);
 }
-export function syncStats(id: string, stats: { played: number; wins: number; points: number }) { patchUser(id, (u) => ({ ...u, stats: { ...u.stats, ...stats }, lastSeen: Date.now() })); }
+export function syncStats(id: string, stats: { played: number; wins: number; points: number }) { if (supabase) return; patchUser(id, (u) => ({ ...u, stats: { ...u.stats, ...stats }, lastSeen: Date.now() })); }
 
 /** Active ban for this account, auto-lifting expired temporary bans. */
 export function getActiveBan(id: string): Ban | null {
@@ -123,11 +184,12 @@ export function setIdentity(id: string, status: IdentityStatus, note = "", admin
   logAudit(status === "verified" ? "Approved identity" : status === "rejected" ? "Rejected identity" : "Reset identity", id, note, admin);
 }
 export function submitIdentity(id: string, d: { docType: string; legalName: string; docLast4: string }) {
+  if (supabase) return; // not offered with Supabase: identity details must not live in the public profiles table
   patchUser(id, (u) => ({ ...u, identity: { status: "pending", ...d, submittedAt: Date.now() } }));
 }
 export const getUser = (id: string) => loadUsers().find((u) => u.id === id);
 export function setNotes(id: string, notes: string) { patchUser(id, (u) => ({ ...u, notes })); }
 export function setRole(id: string, role: AdminUser["role"], admin = "admin") { patchUser(id, (u) => ({ ...u, role })); logAudit("Changed role", id, role, admin); }
 export function setEmailVerified(id: string, v: boolean, admin = "admin") { patchUser(id, (u) => ({ ...u, emailVerified: v })); logAudit(v ? "Marked email verified" : "Marked email unverified", id, "", admin); }
-export function deleteUser(id: string, admin = "admin") { saveUsers(loadUsers().filter((u) => u.id !== id)); logAudit("Deleted user", id, "", admin); }
+export function deleteUser(id: string, admin = "admin") { if (supabase) { toast("Delete accounts in the Supabase dashboard (Authentication → Users)", "ℹ️"); return; } saveUsers(loadUsers().filter((u) => u.id !== id)); logAudit("Deleted user", id, "", admin); }
 export function resetModerationData() { localStorage.removeItem(UK); localStorage.removeItem(AK); emit(); }

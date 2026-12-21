@@ -51,7 +51,7 @@ export default function About() {
       </section>
 
       <section aria-labelledby="dev"><h2 id="dev" className="mb-3 text-[26px] font-extrabold">About the developer</h2>
-        <Link href="/developer" className="flex items-center gap-4 rounded-card bg-soft p-5 transition hover:-translate-y-0.5 active:scale-[0.99]">
+        <Link href="/settings/developer" className="flex items-center gap-4 rounded-card bg-soft p-5 transition hover:-translate-y-0.5 active:scale-[0.99]">
           <DevMonogram size={64} className="shrink-0" />
           <div className="min-w-0 flex-1"><p className="text-[19px] font-extrabold">{DEVELOPER.name}</p><p className="text-[14.5px] font-semibold text-ink2">{DEVELOPER.role}</p><p className="mt-1 text-[14px] leading-snug text-ink2">{DEVELOPER.blurb}</p></div>
           <ChevronRight className="h-5 w-5 shrink-0 text-ink2" aria-hidden />
