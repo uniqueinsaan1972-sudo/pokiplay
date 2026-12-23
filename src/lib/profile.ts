@@ -5,7 +5,7 @@ import type { AccentKey, AvatarSpec } from "@/types";
 /** Public player number shown as 0000001, 0000002 … (admin is 1). */
 export const fmtUid = (n?: number | null) => (n ? String(n).padStart(7, "0") : "");
 
-export type ProfileRow = { uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; show_avatar: boolean; progress: Record<string, unknown> | null };
+export type ProfileRow = { uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; show_avatar: boolean; progress: Record<string, unknown> | null; verified?: boolean; gift_frames?: string[] | null };
 
 export const toAvatar = (emoji: string | null, color: string | null, url: string | null): AvatarSpec => ({ emoji: emoji ?? "👤", color: ((color === "lime" || !color ? "brand" : color) as AccentKey), ...(url ? { photo: url } : {}) });
 
@@ -18,7 +18,7 @@ export async function sessionUser() {
 export async function fetchMyProfile(): Promise<ProfileRow | null> {
   const u = await sessionUser();
   if (!supabase || !u) return null;
-  const { data, error } = await supabase.from("profiles").select("uid_num,username,avatar_emoji,avatar_color,avatar_url,show_avatar,progress").eq("id", u.id).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("uid_num,username,avatar_emoji,avatar_color,avatar_url,show_avatar,progress,verified,gift_frames").eq("id", u.id).maybeSingle();
   if (error || !data) return null;
   return data as ProfileRow;
 }
@@ -49,7 +49,7 @@ export async function uploadAvatarPhoto(dataUrl: string): Promise<string | null>
   return `${supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
 }
 
-export async function saveMyProfile(patch: Partial<{ username: string; avatar_emoji: string; avatar_color: string; avatar_url: string | null; show_avatar: boolean; progress: Record<string, unknown> }>): Promise<{ ok: boolean; taken?: boolean }> {
+export async function saveMyProfile(patch: Partial<{ username: string; avatar_emoji: string; avatar_color: string; avatar_url: string | null; show_avatar: boolean; progress: Record<string, unknown>; last_seen: string }>): Promise<{ ok: boolean; taken?: boolean }> {
   const u = await sessionUser();
   if (!supabase || !u) return { ok: false };
   const { error } = await supabase.from("profiles").update(patch).eq("id", u.id);
@@ -58,7 +58,7 @@ export async function saveMyProfile(patch: Partial<{ username: string; avatar_em
 }
 
 /* ---------------- friends (real, by UID or username) ---------------- */
-export type PlayerHit = { user_id: string; uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; relation?: "none" | "friend" | "incoming" | "outgoing"; status?: "friend" | "incoming" | "outgoing" };
+export type PlayerHit = { user_id: string; uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; verified?: boolean; relation?: "none" | "friend" | "incoming" | "outgoing"; status?: "friend" | "incoming" | "outgoing" };
 
 export async function findPlayers(q: string): Promise<PlayerHit[] | null> {
   if (!supabase) return null;

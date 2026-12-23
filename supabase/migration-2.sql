@@ -1,5 +1,6 @@
 -- ============================================================================
--- POKIPLAY migration 2  —  run ONCE in Supabase > SQL Editor (safe to re-run).
+-- POKIPLAY migration 2  —  run in Supabase > SQL Editor (safe to re-run).
+-- ALWAYS run migration-3.sql again after this one (3 adds the newest versions of some functions).
 -- Gives you: real usernames (no "_abc" suffix), sequential player UIDs (admin = 1),
 -- show/hide profile picture, profile pictures for other players, real leaderboard
 -- (daily / weekly / monthly / all-time), friend requests by UID or username,
@@ -138,6 +139,7 @@ end $$;
 grant execute on function public.leaderboard_top(text, text, int) to anon, authenticated;
 
 -- 9) "My totals" so points / games / wins survive a new phone or cleared browser
+drop function if exists public.my_stats();
 create or replace function public.my_stats() returns table (points bigint, games bigint, wins bigint)
 language sql stable security definer set search_path = public as $$
   select coalesce(sum(score), 0)::bigint,
@@ -148,6 +150,7 @@ $$;
 grant execute on function public.my_stats() to authenticated;
 
 -- 10) Find players by UID or username, and friend requests
+drop function if exists public.find_player(text);
 create or replace function public.find_player(p_query text) returns table (user_id uuid, uid_num bigint, username text, avatar_emoji text, avatar_color text, avatar_url text, relation text)
 language sql stable security definer set search_path = public as $$
   select p.id, p.uid_num, p.username,
@@ -193,6 +196,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   delete from friendships where (user_id = auth.uid() and friend_id = p_other) or (user_id = p_other and friend_id = auth.uid());
 end $$;
+drop function if exists public.my_friends();
 create or replace function public.my_friends() returns table (user_id uuid, uid_num bigint, username text, avatar_emoji text, avatar_color text, avatar_url text, status text)
 language sql stable security definer set search_path = public as $$
   select p.id, p.uid_num, p.username, p.avatar_emoji, p.avatar_color, p.avatar_url,

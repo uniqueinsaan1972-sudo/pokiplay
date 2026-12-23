@@ -14,6 +14,7 @@ import { useEquippedBadge, useEquippedFrame } from "@/lib/progress";
 import { useApp } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 import { fmtUid } from "@/lib/profile";
+import { Tick } from "@/components/cards/Tick";
 
 // PAGE 04 — Home dashboard (mobile-first)
 export default function HomePage() {
@@ -38,7 +39,7 @@ export default function HomePage() {
         <div className="pointer-events-none absolute -bottom-14 -left-8 h-36 w-36 rounded-full bg-white/10" aria-hidden />
         <div className="relative flex items-center gap-3">
           <Link href="/profile" aria-label="Open your profile" className="shrink-0 transition active:scale-95"><Avatar avatar={user?.avatar ?? { emoji: "😎", color: "brand" }} size={50} frame={frame} badge={badge} ring /></Link>
-          <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-extrabold leading-tight">Hey, {user?.username} <span className="emoji">👋</span></p>{user?.uid ? <p className="font-mono text-[12px] font-bold text-white/80">ID {fmtUid(user.uid)}</p> : <p className="text-[12px] font-bold text-white/80">Let&apos;s play something fun</p>}</div>
+          <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-extrabold leading-tight">Hey, {user?.username}{user?.tick && <Tick size={17} className="ml-1" />} <span className="emoji">👋</span></p>{user?.uid ? <p className="font-mono text-[12px] font-bold text-white/80">ID {fmtUid(user.uid)}</p> : <p className="text-[12px] font-bold text-white/80">Let&apos;s play something fun</p>}</div>
           {unread > 0 && <Link href="/notifications" className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-extrabold text-ink shadow-card">{unread} new</Link>}
         </div>
         <div className="relative mt-4 grid grid-cols-2 gap-2.5">

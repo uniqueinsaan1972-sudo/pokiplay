@@ -4,7 +4,7 @@ import type { AccentKey, Friend, GameResult, Notif, Session, Settings, Stats, Us
 import { ACCENTS } from "@/config/theme";
 import { ACHIEVEMENTS } from "@/config/achievements";
 import { DEFAULT_SETTINGS, EMPTY_STATS, SEED_FRIENDS, SEED_NOTIFS } from "@/lib/seed";
-import { configureSound } from "@/lib/sound";
+import { configureSound, sfx } from "@/lib/sound";
 import { uid } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 import { gameById } from "@/config/games";
@@ -43,6 +43,7 @@ type Action =
   | { t: "result"; result: GameResult; stats: Stats; notifs: Notif[] }
   | { t: "stats"; stats: Stats; notifs: Notif[] }
   | { t: "login"; owner: string; user: User }
+  | { t: "notifs"; items: Notif[] }
   | { t: "restoreStats"; points: number; played: number; wins: number; progress: Record<string, unknown> | null };
 
 function reducer(s: State, a: Action): State {
@@ -62,6 +63,7 @@ function reducer(s: State, a: Action): State {
         lastResult: same ? s.lastResult : null, recentCodes: same ? s.recentCodes : [], session: null,
       };
     }
+    case "notifs": return { ...s, notifs: [...a.items, ...s.notifs] };
     case "restoreStats": { // points, games and wins only ever go UP; badge/achievement history is merged
       const prog = (a.progress ?? {}) as { badgeDates?: Record<string, number>; achievements?: string[]; perGame?: Stats["perGame"] };
       const st = s.stats;
@@ -186,7 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!alive) return;
       if (p) {
         const isDefault = !state.user!.avatar.photo && state.user!.avatar.emoji === "😎" && state.user!.avatar.color === "brand";
-        const patch: Partial<User> = { uid: p.uid_num ?? undefined, authId: su.id, showAvatar: p.show_avatar, username: p.username };
+        const patch: Partial<User> = { uid: p.uid_num ?? undefined, authId: su.id, showAvatar: p.show_avatar, username: p.username, tick: !!p.verified, giftFrames: p.gift_frames ?? [] };
         if (isDefault && (p.avatar_emoji || p.avatar_url)) patch.avatar = toAvatar(p.avatar_emoji, p.avatar_color, p.avatar_url);
         lastPhoto.current = patch.avatar?.photo ?? state.user!.avatar.photo;
         dispatch({ t: "user", p: patch });
@@ -225,6 +227,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const t = window.setTimeout(() => { void saveMyProfile({ progress: { badgeDates: state.stats.badgeDates ?? {}, achievements: state.stats.achievements, perGame: state.stats.perGame } }); }, 2500);
     return () => window.clearTimeout(t);
   }, [prog]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // F) Messages and gifts from the admin, plus "last seen" for friends.
+  useEffect(() => {
+    if (!state.ready || !supabase || !isRealAccount || !state.user) return;
+    let alive = true;
+    const tick = async () => {
+      if (!alive || document.visibilityState !== "visible" || synced.current !== state.user!.email.toLowerCase()) return;
+      const { data } = await supabase!.rpc("take_notices");
+      const items = ((data ?? []) as { title: string; body: string }[]).map((n): Notif => ({ id: uid("n"), kind: "system", title: n.title, body: n.body || "", at: Date.now(), read: false }));
+      if (items.length) { dispatch({ t: "notifs", items }); sfx.pop(); }
+      const p = await fetchMyProfile();
+      if (p && alive) dispatch({ t: "user", p: { tick: !!p.verified, giftFrames: p.gift_frames ?? [] } });
+      void saveMyProfile({ last_seen: new Date().toISOString() });
+    };
+    const t0 = window.setTimeout(tick, 4000); const t = window.setInterval(tick, 45000);
+    return () => { alive = false; window.clearTimeout(t0); window.clearInterval(t); };
+  }, [state.ready, state.user?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // E) Everyone (phones included) downloads the admin's thumbnails and texts.
   useEffect(() => {

@@ -6,7 +6,7 @@ import { toAvatar } from "@/lib/profile";
 import type { AvatarSpec, Stats } from "@/types";
 
 export type Period = "daily" | "weekly" | "monthly" | "all";
-export type BoardRow = { id: string; name: string; avatar: AvatarSpec; pts: number; me?: boolean; played?: number; uid?: number | null };
+export type BoardRow = { id: string; name: string; avatar: AvatarSpec; pts: number; me?: boolean; played?: number; uid?: number | null; verified?: boolean };
 
 /* ---------- local day ledger: points earned per day (never decreases) ---------- */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -31,7 +31,7 @@ export function localPeriodPoints(stats: Pick<Stats, "points" | "daily">, period
 }
 
 /* ---------- Supabase (shared, real) ---------- */
-type RemoteRow = { user_id: string; uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; points: number; games: number };
+type RemoteRow = { user_id: string; uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; points: number; games: number; verified?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } };
 
 export type RemoteBoard = { rows: RemoteRow[]; uid: string | null } | { error: "setup" | "net" };
@@ -80,11 +80,11 @@ export function useLeaderboard(period: Period): BoardState {
 
   const rows = useMemo<BoardRow[]>(() => {
     if (supabase) {
-      const base = (remote?.rows ?? []).map<BoardRow>((r) => ({ id: r.user_id, uid: r.uid_num, name: r.username, avatar: toAvatar(r.avatar_emoji, r.avatar_color, r.avatar_url), pts: Number(r.points), played: Number(r.games), me: r.user_id === remote?.uid }));
+      const base = (remote?.rows ?? []).map<BoardRow>((r) => ({ id: r.user_id, uid: r.uid_num, name: r.username, avatar: toAvatar(r.avatar_emoji, r.avatar_color, r.avatar_url), pts: Number(r.points), played: Number(r.games), verified: r.verified, me: r.user_id === remote?.uid }));
       // Show my own latest number immediately (the server answer can be a few seconds behind); never lower than the server's.
       if (user && remote?.uid) {
         const i = base.findIndex((r) => r.me);
-        if (i >= 0) base[i] = { ...base[i], pts: Math.max(base[i].pts, myPts), avatar: user.avatar, name: user.username, uid: user.uid ?? base[i].uid };
+        if (i >= 0) base[i] = { ...base[i], pts: Math.max(base[i].pts, myPts), avatar: user.avatar, name: user.username, uid: user.uid ?? base[i].uid, verified: user.tick ?? base[i].verified };
         else if (myPts > 0) base.push({ id: remote.uid, uid: user.uid, name: user.username, avatar: user.avatar, pts: myPts, me: true });
       }
       return base.filter((r) => r.pts > 0 || r.me).sort((a, b) => b.pts - a.pts);

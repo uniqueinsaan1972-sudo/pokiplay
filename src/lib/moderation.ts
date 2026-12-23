@@ -17,6 +17,8 @@ export type AdminUser = {
   ban?: Ban; banHistory: Ban[];
   notes: string; role: "user" | "moderator";
   stats: { played: number; wins: number; points: number; reports: number };
+  // real (Supabase) accounts only:
+  uid?: number; tick?: boolean; hidden?: boolean; giftFrames?: string[]; weekPoints?: number; days?: number[]; activeDays?: number;
 };
 export type AuditEntry = { id: string; at: number; admin: string; action: string; target: string; detail: string };
 
@@ -52,7 +54,7 @@ const seed = (): AdminUser[] => [
 
 let ucache: AdminUser[] | null = null, acache: AuditEntry[] | null = null;
 const ls = new Set<() => void>();
-const emit = () => { ucache = null; acache = null; ls.forEach((l) => l()); };
+const emit = () => { if (!supabase) ucache = null; acache = null; ls.forEach((l) => l()); }; // with Supabase the loaded users must survive (they come from the server, not localStorage)
 function subscribe(l: () => void) {
   ls.add(l);
   const on = (e: StorageEvent) => { if (e.key === UK || e.key === AK) emit(); };
@@ -66,30 +68,47 @@ let remoteLoaded = false, remoteLoading = false;
 const remoteAdmins = new Set<string>(); // real admins are shown as "moderator" and never demoted from here
 const ts = (v: string | null | undefined) => (v ? Date.parse(v) : 0);
 
+type RpcUser = { user_id: string; uid_num: number | null; username: string; email: string; created_at: string; last_seen: string | null; role: string; verified: boolean; hide_from_board: boolean; gift_frames: string[] | null; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; points: number; games: number; wins: number; week_points: number; active_days: number; days: number[] | null };
 export async function refreshRemoteUsers() {
   if (!supabase || remoteLoading) return;
   remoteLoading = true;
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
   const [p, b] = await Promise.all([
-    supabase.from("profiles").select("id,username,avatar_emoji,avatar_color,created_at,role").limit(1000),
+    supabase.rpc("admin_users", { p_tz: tz }),
     supabase.from("bans").select("user_id,reason,issued_at,until,issued_by,lifted_at").order("issued_at", { ascending: false }).limit(3000),
   ]);
   remoteLoading = false; remoteLoaded = true;
-  if (p.error || !p.data) { toast("Couldn't load users from Supabase — check that the SQL in supabase/schema.sql was run and you're signed in as admin", "⚠️"); ucache = []; emit(); return; }
+  if (p.error || !p.data) { toast("Couldn't load users. Run supabase/migration-3.sql in the SQL Editor and sign in as admin.", "⚠️"); ucache = ucache ?? []; emit(); return; }
   const hist = new Map<string, Ban[]>();
   (b.data ?? []).forEach((r) => {
     const ban: Ban = { reason: r.reason, at: ts(r.issued_at), until: r.until ? ts(r.until) : null, by: r.issued_by ?? "admin", liftedAt: r.lifted_at ? ts(r.lifted_at) : undefined };
     hist.set(r.user_id, [...(hist.get(r.user_id) ?? []), ban]);
   });
-  ucache = p.data.map((r): AdminUser => {
-    const h = hist.get(r.id) ?? [];
+  ucache = (p.data as RpcUser[]).map((r): AdminUser => {
+    const h = hist.get(r.user_id) ?? [];
     const active = h.find((x) => !x.liftedAt && (x.until === null || x.until > Date.now()));
-    if (r.role === "admin") remoteAdmins.add(r.id);
-    return { id: r.id, username: r.username, email: "", avatar: { emoji: r.avatar_emoji ?? "😎", color: (r.avatar_color === "lime" ? "brand" : r.avatar_color) ?? "brand" }, joined: ts(r.created_at), lastSeen: ts(r.created_at),
-      country: "—", device: "—", emailVerified: true, identity: { status: "unverified" }, status: active ? "banned" : "active", ban: active, banHistory: h,
-      notes: r.role === "admin" ? "Admin account" : "", role: r.role === "user" ? "user" : "moderator", stats: { played: 0, wins: 0, points: 0, reports: 0 } };
+    if (r.role === "admin") remoteAdmins.add(r.user_id);
+    return { id: r.user_id, username: r.username, email: r.email ?? "", avatar: { emoji: r.avatar_emoji ?? "😎", color: ((r.avatar_color === "lime" || !r.avatar_color ? "brand" : r.avatar_color) as AvatarSpec["color"]), ...(r.avatar_url ? { photo: r.avatar_url } : {}) },
+      joined: ts(r.created_at), lastSeen: ts(r.last_seen) || ts(r.created_at), country: "—", device: "—", emailVerified: true, identity: { status: "unverified" },
+      status: active ? "banned" : "active", ban: active, banHistory: h, notes: r.role === "admin" ? "Admin account" : "", role: r.role === "user" ? "user" : "moderator",
+      stats: { played: Number(r.games), wins: Number(r.wins), points: Number(r.points), reports: 0 },
+      uid: r.uid_num ?? undefined, tick: r.verified, hidden: r.hide_from_board, giftFrames: r.gift_frames ?? [], weekPoints: Number(r.week_points), days: (r.days ?? []).map(Number), activeDays: r.active_days };
   });
   emit();
 }
+
+/** Admin-only actions on a real account. Each one calls a protected SQL function, then reloads the list. */
+async function rpcAct(fn: string, args: Record<string, unknown>, okMsg: string, audit: [string, string, string]) {
+  if (!supabase) { toast("These tools need Supabase", "ℹ️"); return false; }
+  const { error } = await supabase.rpc(fn, args);
+  if (error) { toast(`Couldn't save: ${error.message}. Run supabase/migration-3.sql if you haven't.`, "⚠️"); return false; }
+  logAudit(audit[0], audit[1], audit[2]); toast(okMsg, "✅"); await refreshRemoteUsers(); return true;
+}
+export const setTick = (u: AdminUser, on: boolean) => rpcAct("admin_set_verified", { p_user: u.id, p_on: on }, on ? `${u.username} got the blue tick` : "Blue tick removed", [on ? "Gave blue tick" : "Removed blue tick", u.id, u.username]);
+export const setHidden = (u: AdminUser, on: boolean) => rpcAct("admin_set_hidden", { p_user: u.id, p_on: on }, on ? `${u.username} is hidden from the leaderboard` : `${u.username} is back on the leaderboard`, [on ? "Hid from leaderboard" : "Showed on leaderboard", u.id, u.username]);
+export const giftFrame = (u: AdminUser, frame: string, give: boolean) => rpcAct("admin_gift_frame", { p_user: u.id, p_frame: frame, p_give: give }, give ? `Frame gifted to ${u.username}` : "Frame removed", [give ? "Gifted frame" : "Removed frame", u.id, frame]);
+export const givePoints = (u: AdminUser, points: number, note = "") => rpcAct("admin_adjust_points", { p_user: u.id, p_points: Math.round(points), p_note: note }, `+${Math.round(points)} points for ${u.username}`, ["Gave points", u.id, `+${Math.round(points)} ${note}`.trim()]);
+export const sendNotice = (userId: string | null, title: string, body: string, label = "everyone") => rpcAct("admin_send_notice", { p_user: userId, p_title: title, p_body: body }, `Message sent to ${label}`, ["Sent message", userId ?? "all players", title]);
 
 /** Write a change made in the admin panel to Supabase (ban / lift / role). Other fields stay local to the panel. */
 async function pushRemote(old: AdminUser, nu: AdminUser) {

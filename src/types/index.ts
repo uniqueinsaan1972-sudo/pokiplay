@@ -50,6 +50,8 @@ export type User = {
   uid?: number; // public player number (admin = 1, then 2, 3, 4 …)
   showAvatar?: boolean; // show my picture to other players on the leaderboard (default on)
   authId?: string; // Supabase account id
+  tick?: boolean; // blue verified tick (given by the admin)
+  giftFrames?: string[]; // frames the admin gifted
 };
 
 export type Friend = {

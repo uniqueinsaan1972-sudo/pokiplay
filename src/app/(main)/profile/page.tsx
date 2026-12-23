@@ -11,6 +11,7 @@ import { GameArt } from "@/components/cards/GameArt";
 import { GameIcon } from "@/components/cards/GameIcon";
 import { Field, SectionHeader, Toggle, inputCls } from "@/components/cards/ui";
 import { fmtUid } from "@/lib/profile";
+import { Tick } from "@/components/cards/Tick";
 import { toast } from "@/lib/toast";
 import { METRICS, TIERS } from "@/config/badges";
 import { FRAMES, frameState, type Frame } from "@/config/frames";
@@ -87,7 +88,7 @@ export default function Profile() {
   const earned = rows.filter((r) => r.earned).length;
   const sortedRows = [...rows].sort((a, b) => Number(b.earned) - Number(a.earned) || b.def.level - a.def.level);
   const top = Object.entries(stats.perGame).map(([id, s]) => ({ g: gameById(id), ...s })).filter((x) => x.g).sort((a, b) => b.played - a.played).slice(0, 5);
-  const frameStates = FRAMES.map((f) => ({ f, st: frameState(f, stats, rank) }));
+  const frameStates = FRAMES.map((f) => ({ f, st: frameState(f, stats, rank, user.giftFrames) }));
   const unlockedFrames = frameStates.filter((x) => x.st.unlocked).length;
   const tiles = [
     { l: "Games played", v: stats.played, bg: "#E4EEFF" }, { l: "Wins", v: stats.wins, bg: "#D9FAF6" },
@@ -104,7 +105,7 @@ export default function Profile() {
           <div className="relative"><Avatar avatar={user.avatar} size={124} frame={frameId} badge={badge} ring />
             <button onClick={openEdit} aria-label="Change profile picture" className="absolute -bottom-1 -left-1 grid h-10 w-10 place-items-center rounded-full bg-ink text-white shadow-card ring-2 ring-white transition active:scale-90"><Camera className="h-5 w-5" aria-hidden /></button></div>
         </div>
-        <h1 className="relative mt-5 text-[30px] font-extrabold md:text-[34px]">{user.username}</h1>
+        <h1 className="relative mt-5 text-[30px] font-extrabold md:text-[34px]">{user.username}{user.tick && <Tick size={26} className="ml-1.5" />}</h1>
         {user.uid ? <button onClick={() => { void navigator.clipboard?.writeText(fmtUid(user.uid)); toast("Your player ID is copied", "📋"); }} aria-label="Copy my player ID" className="relative mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold shadow-card transition active:scale-95">ID <span className="font-mono">{fmtUid(user.uid)}</span><Copy className="h-3.5 w-3.5 text-ink2" aria-hidden /></button> : null}
         {badge && <p className="relative mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13px] font-extrabold shadow-card"><span className="emoji">{badge.symbol}</span>{badge.name} · {TIERS[badge.tier].label} {badge.level}</p>}
         <p className="relative mx-auto mt-2 max-w-sm text-[15px] text-ink2">{user.bio}</p>
@@ -197,7 +198,7 @@ export default function Profile() {
 
       {/* frame details */}
       <Modal open={!!frameSel} onClose={() => setFrameSel(null)} title={frameSel ? `${frameSel.name} frame` : undefined}>
-        {frameSel && (() => { const st = frameState(frameSel, stats, rank); return (
+        {frameSel && (() => { const st = frameState(frameSel, stats, rank, user.giftFrames); return (
           <div className="text-center">
             <div className="mb-4 grid place-items-center pt-4"><Avatar avatar={user.avatar} size={128} frame={frameSel.id} /></div>
             <p className="text-[16px] font-bold">{frameSel.blurb}</p>

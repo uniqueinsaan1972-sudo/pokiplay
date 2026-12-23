@@ -42,6 +42,6 @@ export function useEquippedFrame(): string | null {
   const rank = useMyRank();
   if (user?.frame === "none") return null;
   const chosen = frameById(user?.frame);
-  if (chosen && frameState(chosen, stats, rank).unlocked) return chosen.id;
+  if (chosen && frameState(chosen, stats, rank, user?.giftFrames).unlocked) return chosen.id;
   return bestFrameForGames(stats.played)?.id ?? null;
 }

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Bell, Gamepad2, Home, Trophy, UserRound, Users } from "lucide-react";
+import { Bell, Gamepad2, Home, Trophy, UserRound, Users, MessageCircle } from "lucide-react";
 import { useApp } from "@/lib/store";
+import { useUnreadChats } from "@/lib/chat";
+import { supabase } from "@/lib/supabase";
 import { Logo } from "@/components/cards/Logo";
 import { Avatar } from "@/components/cards/Avatar";
 import { Skeleton } from "@/components/cards/ui";
@@ -33,6 +35,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const unread = notifs.filter((n) => !n.read).length;
+  const unreadChats = useUnreadChats();
+  const chatOn = !!supabase && !!user && user.email !== "guest@pokiplay.app";
 
   useEffect(() => { if (ready && !user) router.replace("/auth/login"); }, [ready, user, router]);
 
@@ -63,6 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
+            {chatOn && <Link href="/chat" aria-label={`Chats${unreadChats ? `, ${unreadChats} unread` : ""}`} className="glass relative grid h-11 w-11 place-items-center rounded-full transition active:scale-90"><MessageCircle className="h-[20px] w-[20px]" aria-hidden />{unreadChats > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#3B82F6] px-1 text-[11px] font-extrabold text-white ring-2 ring-white">{unreadChats > 99 ? "99+" : unreadChats}</span>}</Link>}
             <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="glass relative grid h-11 w-11 place-items-center rounded-full transition active:scale-90">
               <Bell className="h-[20px] w-[20px]" aria-hidden />
               {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-coral px-1 text-[11px] font-extrabold text-white ring-2 ring-white">{unread}</span>}

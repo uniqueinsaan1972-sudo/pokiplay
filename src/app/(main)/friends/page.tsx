@@ -9,6 +9,7 @@ import { EmptyState, Segmented, SectionHeader, inputCls } from "@/components/car
 import { useApp } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { supabase } from "@/lib/supabase";
+import { Tick } from "@/components/cards/Tick";
 import { findPlayers, fmtUid, friendRemove, friendRequest, friendRespond, listFriends, toAvatar, type PlayerHit } from "@/lib/profile";
 import type { Friend } from "@/types";
 
@@ -36,7 +37,7 @@ function RealFriends() {
   const Row = ({ h, children }: { h: PlayerHit; children: React.ReactNode }) => (
     <li className="flex items-center gap-3 rounded-[22px] bg-soft p-3">
       <Avatar avatar={av(h)} size={50} />
-      <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-extrabold">{h.username}</p><p className="font-mono text-[12.5px] font-bold text-ink2">#{fmtUid(h.uid_num)}</p></div>
+      <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-extrabold">{h.username}{h.verified && <Tick size={16} className="ml-1" />}</p><p className="font-mono text-[12.5px] font-bold text-ink2">#{fmtUid(h.uid_num)}</p></div>
       {children}
     </li>
   );
@@ -53,7 +54,7 @@ function RealFriends() {
 
       {tab === "friends" && (friends.length === 0 && outgoing.length === 0 ? <EmptyState emoji="🤝" title="No friends yet" body="Open “Find players” and search by player ID or username." /> : (
         <div className="space-y-5">
-          {friends.length > 0 && <ul className="space-y-2.5">{friends.map((f) => <Row key={f.user_id} h={f}><LinkButton href="/room/create" size="sm" variant="primary">Invite</LinkButton><Button size="sm" variant="ghost" onClick={() => act(() => friendRemove(f.user_id), `${f.username} removed`)}>Remove</Button></Row>)}</ul>}
+          {friends.length > 0 && <ul className="space-y-2.5">{friends.map((f) => <Row key={f.user_id} h={f}><LinkButton href={`/chat/${f.user_id}`} size="sm" variant="primary">Chat</LinkButton><Button size="sm" variant="ghost" onClick={() => act(() => friendRemove(f.user_id), `${f.username} removed`)}>Remove</Button></Row>)}</ul>}
           {outgoing.length > 0 && <section><SectionHeader title="Waiting for a reply" /><ul className="space-y-2.5">{outgoing.map((f) => <Row key={f.user_id} h={f}><Button size="sm" variant="ghost" onClick={() => act(() => friendRemove(f.user_id))}>Cancel</Button></Row>)}</ul></section>}
         </div>))}
 

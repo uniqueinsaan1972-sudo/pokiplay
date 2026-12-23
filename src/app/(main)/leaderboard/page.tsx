@@ -11,6 +11,7 @@ import { useEquippedBadge, useEquippedFrame } from "@/lib/progress";
 import { useLeaderboard, type Period } from "@/lib/leaderboard";
 import { GUEST_EMAIL } from "@/lib/moderation";
 import { fmtUid } from "@/lib/profile";
+import { Tick } from "@/components/cards/Tick";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +69,7 @@ export default function Leaderboard() {
                 <motion.div key={r.id + tab} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22, delay: rank * 0.08 }} className="flex min-w-0 flex-col items-center">
                   <div className="relative">{rank === 0 && <Crown className="absolute -top-8 left-1/2 z-10 h-7 w-7 -translate-x-1/2 fill-[#FFD60A] text-[#B8860B]" aria-hidden />}
                     <Avatar avatar={r.avatar} size={rank === 0 ? 76 : 58} frame={r.frame} badge={r.badge} ring={!r.frame} /></div>
-                  <p className="mt-2.5 max-w-full truncate px-1 text-[13px] font-extrabold sm:text-[14px]">{r.name}{r.me && " (you)"}</p>
+                  <p className="mt-2.5 max-w-full truncate px-1 text-[13px] font-extrabold sm:text-[14px]">{r.name}{r.verified && <Tick size={14} className="ml-0.5" />}{r.me && " (you)"}</p>
                   {r.uid ? <p className="font-mono text-[10.5px] font-bold text-ink2/80">#{fmtUid(r.uid)}</p> : null}
                   <p className="font-mono text-[13px] font-bold text-ink2">{r.pts} pts</p>
                   <div className={cn("mt-2 grid w-full place-items-start rounded-t-[22px] pt-3 text-center shadow-card", heights[rank])} style={{ background: t.block }}><span className="emoji w-full text-[30px]">{t.medal}</span></div>
@@ -83,7 +84,7 @@ export default function Leaderboard() {
                 style={t && !r.me ? { background: t.row, boxShadow: `inset 4px 0 0 ${t.edge}` } : undefined}>
                 <span className="w-7 text-center font-mono text-[15px] font-bold sm:w-8 sm:text-[16px]" aria-label={`Rank ${i + 1}`}>{t ? <span className="emoji text-[24px]">{t.medal}</span> : i + 1}</span>
                 <Avatar avatar={r.avatar} size={i === 0 ? 52 : 46} frame={r.frame} badge={r.badge} />
-                <div className="min-w-0 flex-1"><p className="truncate font-extrabold">{r.name}{r.me && <span className="ml-1 text-[12px] font-bold text-ink2">(you)</span>}</p>
+                <div className="min-w-0 flex-1"><p className="truncate font-extrabold">{r.name}{r.verified && <Tick size={16} className="ml-1" />}{r.me && <span className="ml-1 text-[12px] font-bold text-ink2">(you)</span>}</p>
                   <p className="truncate text-[11.5px] font-bold text-ink2">{r.uid ? <span className="font-mono">#{fmtUid(r.uid)}</span> : null}{r.uid && r.played ? " · " : ""}{r.played ? `${r.played} games` : ""}</p>
                   {r.badge && <p className="truncate text-[12px] font-bold text-ink2 sm:hidden">{r.badge.symbol} {r.badge.name}</p>}</div>
                 <BadgeChip badge={r.badge} />

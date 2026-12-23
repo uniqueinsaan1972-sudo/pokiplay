@@ -1,3 +1,12 @@
+## Admin tools, blue tick, leaderboard control, friend chat
+- **Run `supabase/migration-3.sql`** (after migration-2.sql).
+- **Admin Users page shows real players** (bug fix: the list was being wiped right after loading). Each player: username, player ID, email, points, games, wins, last seen, last-7-days chart, ban status.
+- **Player tools in the admin:** blue tick, hide from leaderboard, gift a frame, give points, send a message (shows in their notifications), temporary / permanent ban.
+- **Admin > Leaderboard:** Today / week / month / all-time, remove (hide) a player, give points, "Make #1", find a player by ID.
+- **Blue tick** shows after the name on the leaderboard, friends, chat, home and profile.
+- **Chat:** friends can message each other (Telegram style: bubbles, sent/read ticks, online status, quick emojis). Chat icon with unread count in the top bar, "Chat" button on each friend.
+- Typecheck and `next build` pass. Not tested on a phone or against a live Supabase project.
+
 ## Accounts, UID, real leaderboard, mobile thumbnails, Finger Picker v2
 - **Run `supabase/migration-2.sql` once** (Supabase > SQL Editor). It adds player UIDs (admin = 1, then 2, 3, 4 ...), real usernames (no `_abc` suffix), profile-picture privacy, picture upload for other players, friends by UID/username, and the leaderboard functions.
 - **Thumbnails on every device:** the app now downloads the admin's content from Supabase on start, on focus and every minute. Before, `pullRemoteContent()` was never called, so only the admin's own browser had the art.

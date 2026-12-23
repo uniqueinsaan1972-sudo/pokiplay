@@ -22,7 +22,8 @@ export const FRAMES: Frame[] = [
 export const frameById = (id?: string | null) => (id ? FRAMES.find((f) => f.id === id) : undefined);
 
 export type FrameState = { unlocked: boolean; value: number; need: number; label: string };
-export function frameState(f: Frame, s: Pick<Stats, "played" | "wins">, rank?: number): FrameState {
+export function frameState(f: Frame, s: Pick<Stats, "played" | "wins">, rank?: number, gifted?: string[]): FrameState {
+  if (gifted?.includes(f.id)) return { unlocked: true, value: 1, need: 1, label: "Gift from POKIPLAY 🎁" };
   if (f.kind === "rank") { const ok = rank !== undefined && rank <= f.need && s.played >= 20; return { unlocked: ok, value: ok ? 1 : 0, need: 1, label: ok ? "Unlocked" : "Reach the Top 10 after 20+ games" }; }
   const value = f.kind === "games" ? s.played : s.wins;
   return { unlocked: value >= f.need, value: Math.min(value, f.need), need: f.need, label: `${Math.min(value, f.need)} / ${f.need} ${f.kind === "games" ? "games" : "wins"}` };
