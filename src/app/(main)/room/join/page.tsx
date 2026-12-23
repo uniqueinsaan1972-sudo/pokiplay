@@ -6,7 +6,7 @@ import { ClipboardPaste, Globe2, Users } from "lucide-react";
 import { PageHeading } from "@/components/layout/AppShell";
 import { Button } from "@/components/buttons/Button";
 import { EmptyState } from "@/components/cards/ui";
-import { listPublicRooms, loadRoom, normalizeCode, saveRoom } from "@/features/rooms/rooms";
+import { listPublicRooms, loadRoom, normalizeCode, refreshPublicRooms, saveRoom, syncRoom } from "@/features/rooms/rooms";
 import { meAsRoomPlayer } from "@/features/rooms/helpers";
 import { gameById } from "@/config/games";
 import { useApp } from "@/lib/store";
@@ -26,13 +26,14 @@ function JoinRoom() {
   const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => { const c = sp.get("code"); if (c) setCode(normalizeCode(c)); }, [sp]);
-  useEffect(() => { setPublicRooms(listPublicRooms()); const t = setInterval(() => setPublicRooms(listPublicRooms()), 4000); return () => clearInterval(t); }, []);
+  useEffect(() => { const load = async () => { try { await refreshPublicRooms(); } catch { /* offline */ } setPublicRooms(listPublicRooms()); }; void load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, []);
 
   const join = (raw = code) => {
     const c = normalizeCode(raw);
     if (c.length < 6) { setError("Room codes have 6 characters."); setShake(true); setTimeout(() => setShake(false), 450); return; }
     setLoading(true); setError("");
-    setTimeout(() => {
+    void (async () => {
+      try { await syncRoom(c); } catch { /* offline: fall back to this device's rooms */ }
       const room = loadRoom(c);
       const fail = (m: string) => { setError(m); setLoading(false); setShake(true); setTimeout(() => setShake(false), 450); };
       if (!room) return fail("We couldn't find a room with that code. Check it and try again.");
@@ -44,7 +45,7 @@ function JoinRoom() {
       }
       rememberCode(c);
       router.push(`/room/${c}`);
-    }, 600);
+    })();
   };
 
   const paste = async () => {

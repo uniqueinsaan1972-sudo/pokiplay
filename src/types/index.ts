@@ -131,4 +131,6 @@ export type Room = {
   live?: { round: number; turnPlayerId: string; scores: Record<string, number> };
   result?: GameResult;
   runId?: number;
+  rev?: number; // time of the last host-side change (settings, status, bots); newest wins when devices sync
+  gone?: Record<string, number>; // players who left / were removed (id -> time), so a stale copy cannot bring them back
 };

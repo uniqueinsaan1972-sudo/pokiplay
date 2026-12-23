@@ -201,3 +201,26 @@ language sql stable security definer set search_path = public as $$
   where auth.uid() in (f.user_id, f.friend_id);
 $$;
 grant execute on function public.friend_request(uuid), public.friend_respond(uuid, boolean), public.friend_remove(uuid), public.my_friends() to authenticated;
+
+-- 11) ONLINE ROOMS: lets a room made on one phone be found and joined from another device.
+create table if not exists live_rooms (
+  code text primary key check (char_length(code) = 6),
+  data jsonb not null,
+  is_public boolean not null default false,
+  status text not null default 'lobby',
+  updated_at timestamptz not null default now()
+);
+alter table live_rooms enable row level security;
+drop policy if exists "live rooms read" on live_rooms;
+drop policy if exists "live rooms insert" on live_rooms;
+drop policy if exists "live rooms update" on live_rooms;
+create policy "live rooms read" on live_rooms for select using (true);
+create policy "live rooms insert" on live_rooms for insert with check (pg_column_size(data) < 30000);
+create policy "live rooms update" on live_rooms for update using (true) with check (pg_column_size(data) < 30000);
+grant select, insert, update on live_rooms to anon, authenticated;
+create index if not exists live_rooms_public_idx on live_rooms (is_public, status, updated_at desc);
+-- throw away rooms older than a day whenever a new one is created
+create or replace function public.purge_live_rooms() returns trigger language plpgsql security definer set search_path = public as $$
+begin delete from live_rooms where updated_at < now() - interval '1 day'; return null; end $$;
+drop trigger if exists purge_live_rooms_t on live_rooms;
+create trigger purge_live_rooms_t after insert on live_rooms for each statement execute function public.purge_live_rooms();
