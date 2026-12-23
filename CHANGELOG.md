@@ -1,3 +1,15 @@
+## Accounts, UID, real leaderboard, mobile thumbnails, Finger Picker v2
+- **Run `supabase/migration-2.sql` once** (Supabase > SQL Editor). It adds player UIDs (admin = 1, then 2, 3, 4 ...), real usernames (no `_abc` suffix), profile-picture privacy, picture upload for other players, friends by UID/username, and the leaderboard functions.
+- **Thumbnails on every device:** the app now downloads the admin's content from Supabase on start, on focus and every minute. Before, `pullRemoteContent()` was never called, so only the admin's own browser had the art.
+- **New accounts start at 0:** stats now belong to one account. Logging into a different account on the same browser no longer inherits the old points, games, wins, badges and frames. Points/games/wins are restored from the server on a new phone.
+- **No email verification:** sign up signs you straight in. Username is checked for availability. Browser is asked to save the password.
+- **Leaderboard:** shows UID, profile pictures (unless the player hid theirs), real data only. A player with 0 points is not listed.
+- **Profile:** shows the player ID with a copy button, and a switch to show/hide the picture on the leaderboard.
+- **Friends:** search by UID or username, send / accept / remove requests (needs migration-2.sql). Chat is not built yet.
+- **Home (phone):** compact gradient header with Create/Join cards and stats.
+- **Finger Picker:** no rounds, no turns. Setup gives every player a random colour. Everyone touches the same screen, hold still 1.5 s, one finger is picked for the dare.
+- Typecheck and `next build` pass. Not tested on a phone or against a live Supabase project.
+
 ## Real leaderboard + Ranks tab on mobile
 - **No more fake players.** The demo rivals (Maya, Jules, Kai…) are gone. The board only lists real players.
 - **Daily / Weekly / Monthly / All-time** now each use their own period points (a per-day points ledger in `stats.daily`). Before, every tab showed the all-time total.

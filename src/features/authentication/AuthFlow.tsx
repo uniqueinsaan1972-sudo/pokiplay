@@ -9,7 +9,8 @@ import { Field, inputCls } from "@/components/cards/ui";
 import { Logo } from "@/components/cards/Logo";
 import { Avatar } from "@/components/cards/Avatar";
 import { ACCENTS, AVATAR_COLORS, AVATAR_EMOJIS } from "@/config/theme";
-import { DEMO_CODE, sendReset, signIn, signUp, verifyEmail } from "@/lib/auth";
+import { offerSavePassword, sendReset, signIn, signUp } from "@/lib/auth";
+import { usernameAvailable } from "@/lib/profile";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { useApp } from "@/lib/store";
 import type { AvatarSpec } from "@/types";
@@ -39,7 +40,7 @@ function Pw({ value, onChange, label = "Password", error, auto = "current-passwo
   return (
     <Field label={label} error={error}>
       <div className="relative">
-        <input className={cn(inputCls, "pr-12")} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={auto} placeholder="••••••••" />
+        <input className={cn(inputCls, "pr-12")} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} name="password" id="password" autoComplete={auto} placeholder="••••••••" />
         <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow(!show)} className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ink2 hover:bg-white">{show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button>
       </div>
     </Field>
@@ -62,6 +63,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
   const [avatar, setAvatar] = useState<AvatarSpec>({ emoji: "😎", color: "brand" });
   const [name2, setName2] = useState(user?.username ?? "");
 
+  useEffect(() => { if (mode === "verify") router.replace(user ? "/home" : "/auth/signup"); }, [mode, router, user]);
+
   const go = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
 
   if (mode === "login")
@@ -72,9 +75,9 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           if (!emailOk(email)) er.email = "Enter a valid email address.";
           if (password.length < 6) er.password = "Password must be at least 6 characters.";
           setErr(er); if (Object.keys(er).length) return;
-          go(async () => { const r = await signIn(email, password); if (!r.ok) return setErr({ form: r.error }); login({ username: r.username, email, verified: r.verified }); router.replace("/home"); });
+          go(async () => { const r = await signIn(email, password); if (!r.ok) return setErr({ form: r.error }); login({ username: r.username, email: email.trim().toLowerCase(), authId: r.authId }); void offerSavePassword(email.trim().toLowerCase(), password, r.username); router.replace("/home"); });
         }}>
-          <Field label="Email" error={err.email}><input className={inputCls} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
+          <Field label="Email" error={err.email}><input className={inputCls} name="email" id="email" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
           <Pw value={password} onChange={setPassword} error={err.password} />
           {banMsg && <p role="alert" className="rounded-2xl bg-coral-tint px-4 py-3 text-[14px] font-semibold text-[#B8262E]">🚫 Your account has been suspended. {banMsg}</p>}
           {err.form && <p role="alert" className="rounded-2xl bg-coral-tint px-4 py-3 text-[14px] font-semibold text-[#B8262E]">{err.form}</p>}
@@ -99,10 +102,10 @@ export function AuthFlow({ mode }: { mode: Mode }) {
           if (password.length < 8) er.password = "Use at least 8 characters.";
           if (!terms) er.terms = "Please accept the Terms and Privacy Policy.";
           setErr(er); if (Object.keys(er).length) return;
-          go(async () => { const r = await signUp(email, username.trim(), password); if (!r.ok) return setErr({ form: r.error }); sessionStorage.setItem("pp.email", email); sessionStorage.setItem("pp.user", username.trim()); router.push("/auth/verify"); });
+          go(async () => { const r = await signUp(email, username.trim(), password); if (!r.ok) return setErr({ form: r.error }); login({ username: r.username, email: email.trim().toLowerCase(), authId: r.authId }); void offerSavePassword(email.trim().toLowerCase(), password, r.username); router.replace("/auth/setup"); });
         }}>
-          <Field label="Username" error={err.username}><input className={inputCls} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" placeholder="coolplayer" maxLength={16} /></Field>
-          <Field label="Email" error={err.email}><input className={inputCls} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
+          <Field label="Username" error={err.username}><input className={inputCls} name="nickname" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="nickname" autoCapitalize="none" placeholder="coolplayer" maxLength={16} /></Field>
+          <Field label="Email" error={err.email}><input className={inputCls} name="email" id="email" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></Field>
           <Pw value={password} onChange={setPassword} error={err.password} auto="new-password" />
           <label className="flex items-start gap-3 text-[14px] text-ink2">
             <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[#17191D]" />
@@ -137,21 +140,7 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       </Shell>
     );
 
-  if (mode === "verify")
-    return (
-      <Shell title="Verify your email" sub={`Enter the 6-digit code we sent to ${email || "your email"}.`} back="/auth/signup">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault();
-          go(async () => { const r = await verifyEmail(email, code); if (!r.ok) return setErr({ code: r.error || "Invalid code" }); login({ username: sessionStorage.getItem("pp.user") || "Player", email, verified: true }); router.replace("/auth/setup"); });
-        }}>
-          <Field label="Verification code" error={err.code}>
-            <input className={cn(inputCls, "text-center font-mono text-[28px] font-bold tracking-[0.5em]")} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" autoComplete="one-time-code" aria-label="6 digit code" />
-          </Field>
-          {!isSupabaseConfigured && <p className="rounded-2xl bg-brand-tint px-4 py-3 text-[13.5px] font-semibold">Demo Mode — your code is <span className="font-mono font-bold">{DEMO_CODE}</span></p>}
-          <Button type="submit" size="lg" full loading={busy} disabled={code.length < 6}>Verify</Button>
-          <Button type="button" variant="ghost" full onClick={() => setErr({ code: "" })}>Resend code</Button>
-        </form>
-      </Shell>
-    );
+  if (mode === "verify") return null; // email codes are switched off: accounts are ready straight away
 
   // setup
   return (
@@ -163,8 +152,8 @@ export function AuthFlow({ mode }: { mode: Mode }) {
       <div className="mb-6 flex justify-center gap-3" role="radiogroup" aria-label="Avatar colour">
         {AVATAR_COLORS.map((c) => <button key={c} role="radio" aria-checked={avatar.color === c} aria-label={c} onClick={() => setAvatar({ ...avatar, color: c })} className={cn("h-9 w-9 rounded-full transition active:scale-90", avatar.color === c && "ring-2 ring-ink ring-offset-2")} style={{ background: ACCENTS[c].solid }} />)}
       </div>
-      <Field label="Username"><input className={inputCls} value={name2} onChange={(e) => setName2(e.target.value)} maxLength={16} /></Field>
-      <Button size="lg" full className="mt-6" disabled={name2.trim().length < 3} onClick={() => { updateUser({ username: name2.trim(), avatar }); router.replace("/home"); }}>Start playing</Button>
+      <Field label="Username" error={err.name2}><input className={inputCls} value={name2} onChange={(e) => { setName2(e.target.value); setErr({}); }} maxLength={16} autoCapitalize="none" /></Field>
+      <Button size="lg" full className="mt-6" disabled={name2.trim().length < 3} onClick={() => go(async () => { const n = name2.trim(); if (n !== user?.username && !/^[a-zA-Z0-9_]{3,16}$/.test(n)) return setErr({ name2: "Letters, numbers and _ only (3 to 16)." }); if (n.toLowerCase() !== (user?.username ?? "").toLowerCase() && !(await usernameAvailable(n))) return setErr({ name2: "That username is already taken." }); updateUser({ username: n, avatar }); router.replace("/home"); })}>Start playing</Button>
     </Shell>
   );
 }

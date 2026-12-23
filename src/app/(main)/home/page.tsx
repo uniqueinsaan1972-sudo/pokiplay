@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight, DoorOpen, Plus } from "lucide-react";
+import { ChevronRight, DoorOpen, PartyPopper, Plus, Trophy } from "lucide-react";
 import { LinkButton } from "@/components/buttons/Button";
 import { FeaturedCard } from "@/components/cards/GameCard";
 import { GameArt } from "@/components/cards/GameArt";
@@ -13,6 +13,7 @@ import { useContent, useEnabledGames } from "@/lib/content";
 import { useEquippedBadge, useEquippedFrame } from "@/lib/progress";
 import { useApp } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
+import { fmtUid } from "@/lib/profile";
 
 // PAGE 04 — Home dashboard (mobile-first)
 export default function HomePage() {
@@ -31,7 +32,26 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7 md:space-y-12">
-      <section className="relative overflow-hidden rounded-[32px] bg-soft px-5 pb-6 pt-5 md:px-12 md:py-14">
+      {/* Phone: compact, colourful header. The big "Ready to play?" hero below is for tablets and computers. */}
+      <section className="relative overflow-hidden rounded-[28px] p-4 text-white md:hidden" style={{ background: "linear-gradient(135deg,#12C9B5 0%,#3B82F6 58%,#8B5CF6 100%)" }}>
+        <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/20" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-14 -left-8 h-36 w-36 rounded-full bg-white/10" aria-hidden />
+        <div className="relative flex items-center gap-3">
+          <Link href="/profile" aria-label="Open your profile" className="shrink-0 transition active:scale-95"><Avatar avatar={user?.avatar ?? { emoji: "😎", color: "brand" }} size={50} frame={frame} badge={badge} ring /></Link>
+          <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-extrabold leading-tight">Hey, {user?.username} <span className="emoji">👋</span></p>{user?.uid ? <p className="font-mono text-[12px] font-bold text-white/80">ID {fmtUid(user.uid)}</p> : <p className="text-[12px] font-bold text-white/80">Let&apos;s play something fun</p>}</div>
+          {unread > 0 && <Link href="/notifications" className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-extrabold text-ink shadow-card">{unread} new</Link>}
+        </div>
+        <div className="relative mt-4 grid grid-cols-2 gap-2.5">
+          <Link href="/room/create" className="flex flex-col gap-2 rounded-[22px] bg-white p-3.5 text-ink shadow-card transition active:scale-95"><span className="grid h-10 w-10 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg,#FF9C43,#FF4F7B)" }}><PartyPopper className="h-5 w-5" aria-hidden /></span><span className="text-[16px] font-extrabold leading-tight">Create room<span className="block text-[12px] font-bold text-ink2">Host a game</span></span></Link>
+          <Link href="/room/join" className="flex flex-col gap-2 rounded-[22px] bg-white/20 p-3.5 ring-1 ring-white/40 backdrop-blur transition active:scale-95"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-[#3B82F6]"><DoorOpen className="h-5 w-5" aria-hidden /></span><span className="text-[16px] font-extrabold leading-tight">Join room<span className="block text-[12px] font-bold text-white/80">Enter a code</span></span></Link>
+        </div>
+        <div className="relative mt-3 grid grid-cols-3 gap-2">
+          {quick.map((q) => <Link key={q.l} href={q.l === "Points" ? "/leaderboard" : "/profile"} className="rounded-2xl bg-white/20 px-3 py-2 text-center ring-1 ring-white/30 transition active:scale-95"><p className="font-mono text-[20px] font-bold leading-none">{q.v}</p><p className="mt-1 text-[11.5px] font-bold text-white/85">{q.l}</p></Link>)}
+        </div>
+        <Link href="/leaderboard" className="relative mt-3 flex items-center justify-center gap-2 rounded-full bg-white/20 py-2 text-[13px] font-extrabold ring-1 ring-white/30 active:scale-95"><Trophy className="h-4 w-4" aria-hidden />See the leaderboard</Link>
+      </section>
+
+      <section className="relative hidden overflow-hidden rounded-[32px] bg-soft px-5 pb-6 pt-5 md:block md:px-12 md:py-14">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-brand/50 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-yellow/30 blur-3xl" aria-hidden />
         <div className="relative flex items-center gap-3">
@@ -45,10 +65,10 @@ export default function HomePage() {
           <LinkButton href="/room/create" size="lg" icon={<Plus className="h-5 w-5" />}>Create room</LinkButton>
           <LinkButton href="/room/join" size="lg" variant="white" icon={<DoorOpen className="h-5 w-5" />}>Join room</LinkButton>
         </div>
-        <div className="pointer-events-none absolute -bottom-3 right-2 hidden md:block"><Mascot mood="wink" size={230} className="drop-shadow-[0_18px_22px_rgba(15,168,152,.3)]" /></div>
+        <div className="pointer-events-none absolute -bottom-3 right-2"><Mascot mood="wink" size={230} className="drop-shadow-[0_18px_22px_rgba(15,168,152,.3)]" /></div>
       </section>
 
-      <section className="grid grid-cols-3 gap-2.5" aria-label="Your stats">
+      <section className="hidden grid-cols-3 gap-2.5 md:grid" aria-label="Your stats">
         {quick.map((q) => <Link key={q.l} href="/profile" className="rounded-[22px] p-3.5 transition active:scale-95" style={{ background: q.bg }}><p className="font-mono text-[24px] font-bold leading-none">{q.v}</p><p className="mt-1 text-[12.5px] font-bold text-ink/70">{q.l}</p></Link>)}
       </section>
 

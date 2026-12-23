@@ -106,9 +106,9 @@ function CreateRoom() {
 
         <div className="rounded-card bg-soft p-4">
           <p className="mb-3 font-extrabold">Host settings</p>
-          <div className="flex items-center justify-between py-1.5"><div><p className="font-bold">Turns per player</p><p className="text-[13px] text-ink2">How long the game runs</p></div>
+          {!gameById(gameId)?.oneShot && <div className="flex items-center justify-between py-1.5"><div><p className="font-bold">Turns per player</p><p className="text-[13px] text-ink2">How long the game runs</p></div>
             <div className="flex items-center gap-3"><button aria-label="Fewer turns" onClick={() => setRounds(Math.max(1, rounds - 1))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Minus className="h-4 w-4" /></button><span className="w-5 text-center font-mono text-[18px] font-bold">{rounds}</span><button aria-label="More turns" onClick={() => setRounds(Math.min(5, rounds + 1))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Plus className="h-4 w-4" /></button></div>
-          </div>
+          </div>}
           <div className="flex items-center justify-between py-1.5"><div><p className="font-bold">Add a bot player</p><p className="text-[13px] text-ink2">Handy for testing solo</p></div><Toggle checked={bots} onChange={setBots} label="Add a bot player" /></div>
         </div>
 

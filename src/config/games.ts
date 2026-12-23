@@ -14,7 +14,7 @@ export const GAMES: GameMeta[] = [
     id: "finger-picker", title: "Finger Picker + Dare", tagline: "Everyone touches. One gets the dare.",
     desc: "Everybody rests a finger on the screen. After a countdown, the phone picks one finger at random and that player gets a dare.",
     category: "Touch", color: "aqua", min: 2, max: 8, minutes: 5, emoji: "👆", extras: ["🎯", "🔥", "😈"], motif: "rings",
-    permissions: [], rounds: 1, botMax: 6, tag: "popular",
+    permissions: [], oneShot: true, rounds: 1, botMax: 6, tag: "popular",
     howTo: ["Everyone places one finger on the screen at the same time.", "Keep holding — a 3-2-1 countdown starts when 2+ fingers are down.", "The phone picks one finger. That player does the dare.", "Mark the dare as done (+10) or skipped (0)."],
   },
   {

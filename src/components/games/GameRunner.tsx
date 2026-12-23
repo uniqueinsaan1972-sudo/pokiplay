@@ -24,9 +24,10 @@ export function GameRunner({ game, players, rounds, onFinish, onExit, onLive }: 
   onLive?: (live: { round: number; turnPlayerId: string; scores: Record<string, number> }) => void;
 }) {
   const n = players.length;
-  const totalTurns = n * rounds;
+  const oneShot = !!game.oneShot; // everyone plays together in a single turn
+  const totalTurns = oneShot ? 1 : n * rounds;
   const [turn, setTurn] = useState(0);
-  const [phase, setPhase] = useState<"handoff" | "play">("handoff");
+  const [phase, setPhase] = useState<"handoff" | "play">(game.oneShot ? "play" : "handoff");
   const [scores, setScores] = useState<Record<string, number>>(() => Object.fromEntries(players.map((p) => [p.id, 0])));
   const [log, setLog] = useState<LogEntry[]>([]);
   const [paused, setPaused] = useState(false);
@@ -62,7 +63,7 @@ export function GameRunner({ game, players, rounds, onFinish, onExit, onLive }: 
     if (phase === "handoff" && n === 1 && turn > 0) setPhase("play");
   }, [phase, n, turn]);
 
-  const botTurn = phase === "play" && player.isBot;
+  const botTurn = phase === "play" && player.isBot && !oneShot;
   useEffect(() => {
     if (!botTurn || paused) return;
     const t = setTimeout(() => {
@@ -74,7 +75,7 @@ export function GameRunner({ game, players, rounds, onFinish, onExit, onLive }: 
   }, [botTurn, paused, player.id, game.botMax, award, finishTurn]);
 
   const restart = () => {
-    setScores(Object.fromEntries(players.map((p) => [p.id, 0]))); setLog([]); setTurn(0); setPhase("handoff");
+    setScores(Object.fromEntries(players.map((p) => [p.id, 0]))); setLog([]); setTurn(0); setPhase(oneShot ? "play" : "handoff");
     memory.current = {}; setHud(null); setPaused(false); setSession((s) => s + 1); sfx.pop();
   };
 
@@ -91,17 +92,17 @@ export function GameRunner({ game, players, rounds, onFinish, onExit, onLive }: 
         <button aria-label="Pause" onClick={() => setPaused(true)} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-card active:scale-90"><Pause className="h-5 w-5" /></button>
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-[15px] font-extrabold leading-tight">{game.title}</p>
-          <p className="text-[12px] font-bold text-ink2">Round {round} of {rounds} · Turn {turn + 1}/{totalTurns}</p>
+          <p className="text-[12px] font-bold text-ink2">{oneShot ? `${n} players · all at once` : `Round ${round} of ${rounds} · Turn ${turn + 1}/${totalTurns}`}</p>
         </div>
         <div aria-live="off" aria-label="Timer" className={cn("grid h-11 min-w-[64px] place-items-center rounded-full px-3 font-mono text-[18px] font-bold transition-colors", hud !== null && hud <= 5 ? "bg-coral text-white" : "bg-white shadow-card")}>{hud !== null ? mmss(hud) : "–:––"}</div>
         <button aria-label="How to play" onClick={() => setHelp(true)} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-card active:scale-90"><HelpCircle className="h-5 w-5" /></button>
       </header>
 
       {/* Turn + scoreboard */}
-      <div className="mt-4 flex items-center gap-3">
+      {!oneShot && <div className="mt-4 flex items-center gap-3">
         <Avatar avatar={player.avatar} size={46} ring />
         <div className="min-w-0 flex-1"><p className="text-[12px] font-bold text-ink2">{player.isBot ? "Bot's turn" : "Now playing"}</p><p className="truncate text-[20px] font-extrabold leading-tight">{player.name}</p></div>
-      </div>
+      </div>}
       <ul className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" aria-label="Scores">
         {ranking.map((p) => (
           <motion.li layout key={p.id} className={cn("flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5", p.id === player.id ? "bg-ink text-white" : "bg-white shadow-card")}>

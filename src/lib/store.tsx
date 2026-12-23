@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react";
 import type { AccentKey, Friend, GameResult, Notif, Session, Settings, Stats, User } from "@/types";
 import { ACCENTS } from "@/config/theme";
 import { ACHIEVEMENTS } from "@/config/achievements";
@@ -11,7 +11,9 @@ import { gameById } from "@/config/games";
 import { syncStats, upsertFromApp, userKey } from "@/lib/moderation";
 import { badgeProgress } from "@/config/badges";
 import { getContent } from "@/lib/content";
-import { addDaily, fetchMyServerTotal, pushScore } from "@/lib/leaderboard";
+import { addDaily, pushScore } from "@/lib/leaderboard";
+import { fetchMyProfile, fetchMyTotals, saveMyProfile, sessionUser, toAvatar, uploadAvatarPhoto } from "@/lib/profile";
+import { pullRemoteContent } from "@/lib/content";
 import { supabase } from "@/lib/supabase";
 
 type State = {
@@ -25,6 +27,7 @@ type State = {
   session: Session | null;
   lastResult: GameResult | null;
   recentCodes: string[];
+  statsOwner?: string; // whose points these are (so a new account never inherits another account's numbers)
 };
 
 const initial: State = {
@@ -39,7 +42,8 @@ type Action =
   | { t: "user"; p: Partial<User> }
   | { t: "result"; result: GameResult; stats: Stats; notifs: Notif[] }
   | { t: "stats"; stats: Stats; notifs: Notif[] }
-  | { t: "raise"; points: number };
+  | { t: "login"; owner: string; user: User }
+  | { t: "restoreStats"; points: number; played: number; wins: number; progress: Record<string, unknown> | null };
 
 function reducer(s: State, a: Action): State {
   switch (a.t) {
@@ -49,7 +53,25 @@ function reducer(s: State, a: Action): State {
     case "user": return s.user ? { ...s, user: { ...s.user, ...a.p } } : s;
     case "result": return { ...s, lastResult: a.result, stats: a.stats, notifs: [...a.notifs, ...s.notifs] };
     case "stats": return { ...s, stats: { ...a.stats, points: Math.max(a.stats.points, s.stats.points) }, notifs: [...a.notifs, ...s.notifs] };
-    case "raise": return a.points > s.stats.points ? { ...s, stats: { ...s.stats, points: a.points } } : s; // points only ever go up
+    case "login": {
+      const prev = s.statsOwner ?? (s.user ? (s.user.email || s.user.username).toLowerCase() : undefined);
+      const same = prev === a.owner;
+      return {
+        ...s, onboarded: true, user: a.user, statsOwner: a.owner,
+        stats: same ? s.stats : EMPTY_STATS, notifs: same ? s.notifs : [], friends: same ? s.friends : (supabase ? [] : SEED_FRIENDS),
+        lastResult: same ? s.lastResult : null, recentCodes: same ? s.recentCodes : [], session: null,
+      };
+    }
+    case "restoreStats": { // points, games and wins only ever go UP; badge/achievement history is merged
+      const prog = (a.progress ?? {}) as { badgeDates?: Record<string, number>; achievements?: string[]; perGame?: Stats["perGame"] };
+      const st = s.stats;
+      return { ...s, stats: {
+        ...st, points: Math.max(st.points, a.points), played: Math.max(st.played, a.played), wins: Math.max(st.wins, a.wins),
+        badgeDates: { ...(prog.badgeDates ?? {}), ...(st.badgeDates ?? {}) },
+        achievements: Array.from(new Set([...(prog.achievements ?? []), ...st.achievements])),
+        perGame: Object.keys(st.perGame).length ? st.perGame : (prog.perGame ?? st.perGame),
+      } };
+    }
   }
 }
 
@@ -76,7 +98,7 @@ function awardBadges(start: Stats): { stats: Stats; notifs: Notif[]; bonus: numb
 
 type Ctx = State & {
   finishOnboarding: () => void;
-  login: (u: { username: string; email: string; verified?: boolean }) => void;
+  login: (u: { username: string; email: string; verified?: boolean; authId?: string }) => void;
   guest: () => void;
   logout: () => void;
   updateUser: (p: Partial<User>) => void;
@@ -132,13 +154,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ready, uEmail, uName]);
 
-  // Signed-in (Supabase) players: if the server holds more points than this device (new phone, cleared browser), raise ours to match.
+  // ---- Signed-in (Supabase) accounts ----
+  const synced = useRef<string | null>(null); // email of the account whose server data is already loaded into this device
+  const lastPhoto = useRef<string | undefined>(undefined);
+  const isRealAccount = !!state.user && state.user.email !== "guest@pokiplay.app";
+
+  // A) New phone / cleared browser but still signed in on the server: rebuild the local profile from the server.
   useEffect(() => {
-    if (!state.ready || !state.user || !supabase) return;
+    if (!state.ready || state.user || !supabase) return;
     let alive = true;
-    void fetchMyServerTotal().then((t) => { if (alive && t && t.points > 0) dispatch({ t: "raise", points: t.points }); });
+    void sessionUser().then((su) => {
+      if (!alive || !su?.email) return;
+      const name = (su.user_metadata?.username as string | undefined) ?? su.email.split("@")[0];
+      dispatch({ t: "login", owner: su.email.toLowerCase(), user: {
+        id: "me", username: name, email: su.email, bio: "Here to play, laugh and repeat.", avatar: { emoji: "😎", color: "brand" },
+        joined: su.created_at ?? new Date().toISOString(), favourites: ["reaction-race"], verified: true, authId: su.id } });
+    });
     return () => { alive = false; };
-  }, [state.ready, state.user?.username]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.ready, state.user]);
+
+  // B) Load my server profile (UID, username, picture, privacy) + my real totals, once per account per session.
+  useEffect(() => {
+    if (!state.ready || !supabase || !isRealAccount || !state.user) return;
+    const email = state.user.email.toLowerCase();
+    if (synced.current === email) return;
+    let alive = true;
+    void (async () => {
+      const su = await sessionUser();
+      if (!alive || !su?.email || su.email.toLowerCase() !== email) return; // not signed in on the server: stay local
+      const p = await fetchMyProfile();
+      if (!alive) return;
+      if (p) {
+        const isDefault = !state.user!.avatar.photo && state.user!.avatar.emoji === "😎" && state.user!.avatar.color === "brand";
+        const patch: Partial<User> = { uid: p.uid_num ?? undefined, authId: su.id, showAvatar: p.show_avatar, username: p.username };
+        if (isDefault && (p.avatar_emoji || p.avatar_url)) patch.avatar = toAvatar(p.avatar_emoji, p.avatar_color, p.avatar_url);
+        lastPhoto.current = patch.avatar?.photo ?? state.user!.avatar.photo;
+        dispatch({ t: "user", p: patch });
+      }
+      const t = await fetchMyTotals();
+      if (!alive) return;
+      if (t) dispatch({ t: "restoreStats", points: t.points, played: t.games, wins: t.wins, progress: (p?.progress as Record<string, unknown> | null) ?? null });
+      synced.current = email;
+    })();
+    return () => { alive = false; };
+  }, [state.ready, state.user?.email]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // C) Keep my username / picture / privacy switch on the server in step with the app.
+  const av = state.user?.avatar;
+  useEffect(() => {
+    if (!state.ready || !supabase || !isRealAccount || !state.user || synced.current !== state.user.email.toLowerCase()) return;
+    const u = state.user;
+    const t = window.setTimeout(async () => {
+      const patch: Parameters<typeof saveMyProfile>[0] = { username: u.username, avatar_emoji: u.avatar.emoji, avatar_color: u.avatar.color, show_avatar: u.showAvatar !== false };
+      if (u.avatar.photo?.startsWith("data:")) {
+        if (lastPhoto.current !== u.avatar.photo) { const url = await uploadAvatarPhoto(u.avatar.photo); if (url) { patch.avatar_url = url; lastPhoto.current = u.avatar.photo; } }
+      } else if (!u.avatar.photo) { patch.avatar_url = null; lastPhoto.current = undefined; }
+      const r = await saveMyProfile(patch);
+      if (!r.ok && r.taken) {
+        toast("That username is already taken. Pick another one.", "⚠️");
+        const p = await fetchMyProfile(); if (p) dispatch({ t: "user", p: { username: p.username } });
+      }
+    }, 900);
+    return () => window.clearTimeout(t);
+  }, [state.ready, state.user?.username, av?.emoji, av?.color, av?.photo, state.user?.showAvatar]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // D) Save badge / achievement history so a new phone does not hand out the same badge bonus twice.
+  const prog = JSON.stringify([state.stats.badgeDates ?? {}, state.stats.achievements, state.stats.perGame]);
+  useEffect(() => {
+    if (!state.ready || !supabase || !isRealAccount || !state.user || synced.current !== state.user.email.toLowerCase()) return;
+    const t = window.setTimeout(() => { void saveMyProfile({ progress: { badgeDates: state.stats.badgeDates ?? {}, achievements: state.stats.achievements, perGame: state.stats.perGame } }); }, 2500);
+    return () => window.clearTimeout(t);
+  }, [prog]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // E) Everyone (phones included) downloads the admin's thumbnails and texts.
+  useEffect(() => {
+    if (!state.ready || !supabase) return;
+    void pullRemoteContent();
+    const again = () => { if (document.visibilityState === "visible") void pullRemoteContent(); };
+    document.addEventListener("visibilitychange", again); window.addEventListener("focus", again);
+    const t = window.setInterval(again, 60000);
+    return () => { document.removeEventListener("visibilitychange", again); window.removeEventListener("focus", again); window.clearInterval(t); };
+  }, [state.ready]);
 
   // apply settings to the document
   const st = state.settings;
@@ -156,19 +252,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const finishOnboarding = useCallback(() => dispatch({ t: "set", p: { onboarded: true } }), []);
   const login: Ctx["login"] = useCallback((u) => {
-    dispatch({
-      t: "set",
-      p: {
-        onboarded: true,
-        user: {
-          id: "me", username: u.username, email: u.email, bio: "Here to play, laugh and repeat.",
-          avatar: { emoji: "😎", color: "brand" }, joined: new Date().toISOString(), favourites: ["reaction-race"], verified: u.verified ?? true,
-        },
-      },
-    });
+    const owner = (u.email || u.username).toLowerCase();
+    try { // keep a copy of the numbers we are about to replace, just in case
+      const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem("pokiplay.state.backup", raw);
+    } catch { /* quota */ }
+    dispatch({ t: "login", owner, user: {
+      id: "me", username: u.username, email: u.email, bio: "Here to play, laugh and repeat.",
+      avatar: { emoji: "😎", color: "brand" }, joined: new Date().toISOString(), favourites: ["reaction-race"], verified: true, authId: u.authId,
+    } });
   }, []);
-  const guest = useCallback(() => login({ username: "Guest" + Math.floor(Math.random() * 900 + 100), email: "guest@pokiplay.app" }), [login]);
-  const logout = useCallback(() => dispatch({ t: "set", p: { user: null, session: null } }), []);
+  const guest = useCallback(() => {
+    synced.current = null; void supabase?.auth.signOut();
+    login({ username: "Guest" + Math.floor(Math.random() * 900 + 100), email: "guest@pokiplay.app" });
+  }, [login]);
+  const logout = useCallback(() => { synced.current = null; void supabase?.auth.signOut(); dispatch({ t: "set", p: { user: null, session: null } }); }, []);
   const updateUser = useCallback((p: Partial<User>) => dispatch({ t: "user", p }), []);
   const updateSettings = useCallback((p: Partial<Settings>) => dispatch({ t: "settings", p }), []);
   const toggleFavourite = useCallback((id: string) => {

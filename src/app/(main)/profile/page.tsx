@@ -2,14 +2,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, Camera, ChevronDown, Frame as FrameIcon, Gamepad2, History, ImagePlus, Lock, Pencil, Settings as Cog, Trash2, Trophy } from "lucide-react";
+import { Award, Camera, ChevronDown, Copy, Frame as FrameIcon, Gamepad2, History, ImagePlus, Lock, Pencil, Settings as Cog, Trash2, Trophy } from "lucide-react";
 import { Avatar } from "@/components/cards/Avatar";
 import { BadgeIcon } from "@/components/cards/BadgeIcon";
 import { Button, IconButton, LinkButton } from "@/components/buttons/Button";
 import { Modal } from "@/components/modals/Modal";
 import { GameArt } from "@/components/cards/GameArt";
 import { GameIcon } from "@/components/cards/GameIcon";
-import { Field, SectionHeader, inputCls } from "@/components/cards/ui";
+import { Field, SectionHeader, Toggle, inputCls } from "@/components/cards/ui";
+import { fmtUid } from "@/lib/profile";
+import { toast } from "@/lib/toast";
 import { METRICS, TIERS } from "@/config/badges";
 import { FRAMES, frameState, type Frame } from "@/config/frames";
 import { gameById } from "@/config/games";
@@ -56,6 +58,7 @@ export default function Profile() {
   const rank = useMyRank();
   const [open, setOpen] = useState<Tab | null>("badges");
   const [edit, setEdit] = useState(false);
+  const [showPic, setShowPic] = useState(true);
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [av, setAv] = useState<AvatarSpec>({ emoji: "😎", color: "brand" });
@@ -72,7 +75,7 @@ export default function Profile() {
     const next = open === t ? null : t; setOpen(next);
     if (next) window.setTimeout(() => document.getElementById(`sec-${next}`)?.scrollIntoView({ behavior: document.documentElement.classList.contains("reduce-motion") ? "auto" : "smooth", block: "start" }), 120);
   };
-  const openEdit = () => { setName(user.username); setBio(user.bio); setAv(user.avatar); setPhotoErr(""); setEdit(true); };
+  const openEdit = () => { setShowPic(user.showAvatar !== false); setName(user.username); setBio(user.bio); setAv(user.avatar); setPhotoErr(""); setEdit(true); };
   const pickPhoto = async (f?: File | null) => {
     if (!f) return; setBusy(true); setPhotoErr("");
     try { const photo = await processAvatarPhoto(f); setAv((a) => ({ ...a, photo })); } catch (e) { setPhotoErr(e instanceof Error ? e.message : "That photo couldn't be used."); }
@@ -102,6 +105,7 @@ export default function Profile() {
             <button onClick={openEdit} aria-label="Change profile picture" className="absolute -bottom-1 -left-1 grid h-10 w-10 place-items-center rounded-full bg-ink text-white shadow-card ring-2 ring-white transition active:scale-90"><Camera className="h-5 w-5" aria-hidden /></button></div>
         </div>
         <h1 className="relative mt-5 text-[30px] font-extrabold md:text-[34px]">{user.username}</h1>
+        {user.uid ? <button onClick={() => { void navigator.clipboard?.writeText(fmtUid(user.uid)); toast("Your player ID is copied", "📋"); }} aria-label="Copy my player ID" className="relative mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[13px] font-extrabold shadow-card transition active:scale-95">ID <span className="font-mono">{fmtUid(user.uid)}</span><Copy className="h-3.5 w-3.5 text-ink2" aria-hidden /></button> : null}
         {badge && <p className="relative mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[13px] font-extrabold shadow-card"><span className="emoji">{badge.symbol}</span>{badge.name} · {TIERS[badge.tier].label} {badge.level}</p>}
         <p className="relative mx-auto mt-2 max-w-sm text-[15px] text-ink2">{user.bio}</p>
         <p className="relative mt-2 text-[13px] font-semibold text-ink2">Joined {formatDate(user.joined)}</p>
@@ -218,7 +222,11 @@ export default function Profile() {
           <Field label="Username"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} maxLength={16} /></Field>
           <Field label="Bio" hint={`${bio.length}/80`}><textarea className={cn(inputCls, "h-24 resize-none py-3")} value={bio} onChange={(e) => setBio(e.target.value.slice(0, 80))} /></Field>
         </div>
-        <Button full size="lg" className="mt-5" disabled={name.trim().length < 3} onClick={() => { updateUser({ username: name.trim(), bio: bio.trim(), avatar: av }); setEdit(false); }}>Save changes</Button>
+        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-soft p-3">
+          <div className="min-w-0 flex-1"><p className="text-[14px] font-extrabold">Show my picture on the leaderboard</p><p className="text-[12.5px] text-ink2">{showPic ? "Other players see your picture." : "Other players see a plain icon instead."} Your username always shows.</p></div>
+          <Toggle checked={showPic} onChange={setShowPic} label="Show my profile picture to other players" />
+        </div>
+        <Button full size="lg" className="mt-5" disabled={name.trim().length < 3} onClick={() => { updateUser({ username: name.trim(), bio: bio.trim(), avatar: av, showAvatar: showPic }); setEdit(false); }}>Save changes</Button>
       </Modal>
     </div>
   );

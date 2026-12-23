@@ -1,62 +1,62 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Button } from "@/components/buttons/Button";
 import { Avatar } from "@/components/cards/Avatar";
 import { TurnDone } from "@/games/shared";
-import { ACCENTS } from "@/config/theme";
+import { FINGER_COLORS } from "@/config/finger-colors";
 import { sfx } from "@/lib/sound";
 import { pick } from "@/lib/utils";
 import { useContent } from "@/lib/content";
 import type { GameMeta } from "@/types";
 import type { GameCtx } from "@/games/types";
 
+type F = { x: number; y: number; tint: string };
+const HOLD_MS = 1500; // fingers must stay put this long, then one is picked
 
-type F = { x: number; y: number };
-
-export default function FingerPicker({ ctx, game }: { ctx: GameCtx; game: GameMeta }) {
-  const c = ACCENTS[game.color];
+/** Everyone puts a finger on the same screen. Each finger gets a random colour = one player. After 1.5 s of holding, one finger is picked for the dare. */
+export default function FingerPicker({ ctx }: { ctx: GameCtx; game: GameMeta }) {
   const area = useRef<HTMLDivElement>(null);
   const [fingers, setFingers] = useState<Record<number, F>>({});
-  const [phase, setPhase] = useState<"wait" | "count" | "picked" | "dare" | "done">("wait");
-  const [count, setCount] = useState(3);
+  const [phase, setPhase] = useState<"wait" | "picked" | "dare" | "done">("wait");
   const [chosen, setChosen] = useState<number | null>(null);
-  const [owner, setOwner] = useState(ctx.players[0]);
   const content = useContent();
   const [dare] = useState(() => pick(content.dares));
   const [pts, setPts] = useState(0);
+
+  // each player's colour (set up before the game; fall back to the palette order)
+  const people = useMemo(() => ctx.players.map((p, i) => ({ p, tint: p.tint ?? FINGER_COLORS[i % FINGER_COLORS.length].hex })), [ctx.players]);
+  const byTint = (t: string) => people.find((x) => x.tint === t)?.p ?? people[0].p;
   const ids = Object.keys(fingers).map(Number);
   const n = ids.length;
+  const live = phase === "wait";
+  const sig = ids.join(",");
+  const [owner, setOwner] = useState(ctx.players[0]);
 
   const rel = (e: React.PointerEvent) => { const r = area.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const down = (e: React.PointerEvent) => { if (phase !== "wait" && phase !== "count") return; sfx.pop(); setFingers((f) => ({ ...f, [e.pointerId]: rel(e) })); };
-  const move = (e: React.PointerEvent) => { if ((phase === "wait" || phase === "count") && fingers[e.pointerId]) setFingers((f) => ({ ...f, [e.pointerId]: rel(e) })); };
-  const up = (e: React.PointerEvent) => { if (phase !== "wait" && phase !== "count") return; setFingers((f) => { const { [e.pointerId]: _, ...rest } = f; void _; return rest; }); };
+  const freeTint = (f: Record<number, F>) => { const used = new Set(Object.values(f).map((x) => x.tint)); const free = people.filter((x) => !used.has(x.tint)); return free.length ? pick(free).tint : null; };
+  const down = (e: React.PointerEvent) => {
+    if (!live || fingers[e.pointerId]) return;
+    setFingers((f) => { const tint = freeTint(f); if (!tint) return f; sfx.pop(); return { ...f, [e.pointerId]: { ...rel(e), tint } }; });
+  };
+  const move = (e: React.PointerEvent) => { if (live && fingers[e.pointerId]) setFingers((f) => ({ ...f, [e.pointerId]: { ...f[e.pointerId], ...rel(e) } })); };
+  const up = (e: React.PointerEvent) => { if (!live) return; setFingers((f) => { const { [e.pointerId]: _, ...rest } = f; void _; return rest; }); };
 
-  useEffect(() => { if (phase === "count" && n < 2) { setPhase("wait"); setCount(3); } }, [n, phase]);
+  // 2+ fingers held still for 1.5 s -> pick one. Any change (finger added or lifted) restarts the wait.
   useEffect(() => {
-    if (phase !== "wait" || n < 2 || ctx.paused) return;
-    const t = setTimeout(() => { setPhase("count"); setCount(3); }, 1000);
-    return () => clearTimeout(t);
-  }, [phase, n, ctx.paused]);
-  useEffect(() => {
-    if (phase !== "count" || ctx.paused) return;
-    if (count === 0) {
-      const pickId = pick(ids);
-      setChosen(pickId); setOwner(ctx.players[ids.indexOf(pickId) % ctx.players.length]); setPhase("picked"); sfx.win();
-      return;
-    }
-    sfx.tick();
-    const t = setTimeout(() => setCount((x) => x - 1), 850);
+    if (!live || n < 2 || ctx.paused) return;
+    const t = setTimeout(() => {
+      const id = pick(ids); setChosen(id); setOwner(byTint(fingers[id].tint)); setPhase("picked"); sfx.win();
+    }, HOLD_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, count, ctx.paused]);
-  useEffect(() => { if (phase === "picked") { const t = setTimeout(() => setPhase("dare"), 1400); return () => clearTimeout(t); } }, [phase]);
+  }, [live, sig, ctx.paused]);
+  useEffect(() => { if (phase === "picked") { const t = setTimeout(() => setPhase("dare"), 1600); return () => clearTimeout(t); } }, [phase]);
 
   const virtualId = useRef(100000);
-  const addTestFinger = () => { const r = area.current!.getBoundingClientRect(); setFingers((f) => ({ ...f, [virtualId.current++]: { x: 60 + Math.random() * (r.width - 120), y: 60 + Math.random() * (r.height - 120) } })); };
+  const addTestFinger = () => { const r = area.current!.getBoundingClientRect(); setFingers((f) => { const tint = freeTint(f); return tint ? { ...f, [virtualId.current++]: { x: 70 + Math.random() * (r.width - 140), y: 90 + Math.random() * (r.height - 180), tint } } : f; }); };
 
-  if (phase === "done") return <TurnDone points={pts} title={pts ? "Dare completed!" : "Dare skipped"} onNext={ctx.finishTurn} last={ctx.turn + 1 >= ctx.totalTurns} emoji="😈" />;
+  if (phase === "done") return <TurnDone points={pts} title={pts ? "Dare completed!" : "Dare skipped"} onNext={ctx.finishTurn} last emoji="😈" />;
 
   if (phase === "dare")
     return (
@@ -73,19 +73,32 @@ export default function FingerPicker({ ctx, game }: { ctx: GameCtx; game: GameMe
   return (
     <div>
       <div ref={area} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}
-        className="relative h-[56dvh] min-h-[360px] touch-none select-none overflow-hidden rounded-[32px] bg-white shadow-card" role="application" aria-label="Touch area. Place one finger each.">
-        <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: `radial-gradient(${c.solid}33 1.5px, transparent 1.5px)`, backgroundSize: "22px 22px" }} />
-        {n === 0 && phase === "wait" && <div className="pointer-events-none absolute inset-0 grid place-items-center text-center"><div><span className="emoji animate-floaty text-[64px]">👆</span><p className="mt-2 text-[20px] font-extrabold">Everyone, one finger here</p><p className="text-ink2">Hold down until the countdown starts</p></div></div>}
-        {phase === "count" && <div className="pointer-events-none absolute inset-0 grid place-items-center"><AnimatePresence mode="popLayout"><motion.span key={count} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 0.9 }} exit={{ scale: 0.5, opacity: 0 }} className="font-mono text-[140px] font-bold" style={{ color: c.deep }}>{count || "!"}</motion.span></AnimatePresence></div>}
-        {ids.map((id, i) => {
+        className="relative h-[66dvh] min-h-[420px] touch-none select-none overflow-hidden rounded-[32px] bg-ink shadow-card" role="application" aria-label="Touch area. Everyone puts one finger on the screen.">
+        <div className="pointer-events-none absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "24px 24px" }} />
+        {n === 0 && live && <div className="pointer-events-none absolute inset-0 grid place-items-center px-6 text-center text-white"><div><span className="emoji animate-floaty text-[64px]">👆</span><p className="mt-2 text-[22px] font-extrabold">Everyone, one finger here</p><p className="mt-1 text-white/70">Hold still. One finger gets picked.</p></div></div>}
+        {n === 1 && live && <p className="pointer-events-none absolute inset-x-0 top-5 text-center text-[15px] font-bold text-white/80">Waiting for more fingers…</p>}
+        {n >= 2 && live && !ctx.paused && (
+          <div className="pointer-events-none absolute inset-x-6 top-5">
+            <p className="text-center text-[15px] font-extrabold text-white">Hold still…</p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20"><motion.div key={sig} className="h-full rounded-full bg-white" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: HOLD_MS / 1000, ease: "linear" }} /></div>
+          </div>
+        )}
+        {phase === "picked" && <motion.p initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="pointer-events-none absolute inset-x-0 top-6 text-center text-[26px] font-extrabold text-white">🎯 {owner.name} is picked!</motion.p>}
+        {ids.map((id) => {
           const f = fingers[id]; const win = chosen === id; const lose = chosen !== null && !win;
-          return <motion.span key={id} initial={{ scale: 0 }} animate={{ scale: win ? 1.8 : lose ? 0.5 : 1, opacity: lose ? 0.15 : 1 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}
-            className="pointer-events-none absolute grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-heading text-[22px] font-extrabold shadow-lift"
-            style={{ left: f.x, top: f.y, background: [c.solid, "#FF6B72", "#9875FF", "#FF9C43", "#4388FF", "#FFD60A"][i % 6], color: "#17191D" }}>{(i % ctx.players.length) + 1}</motion.span>;
+          return (
+            <motion.div key={id} initial={{ scale: 0 }} animate={{ scale: win ? 1.7 : lose ? 0.5 : 1, opacity: lose ? 0.12 : 1 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: f.x, top: f.y }}>
+              <span className="block h-24 w-24 rounded-full" style={{ background: f.tint, boxShadow: `0 0 0 8px ${f.tint}55, 0 0 40px 6px ${f.tint}aa` }} />
+              <span className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-2.5 py-0.5 text-[12px] font-extrabold text-white">{byTint(f.tint).name}</span>
+            </motion.div>
+          );
         })}
       </div>
-      <div className="mt-3 flex items-center justify-between text-[14px] font-semibold text-ink2"><span>{n} finger{n === 1 ? "" : "s"} down</span><button onClick={addTestFinger} className="rounded-full bg-white px-3.5 py-2 font-extrabold text-ink shadow-card active:scale-95">+ Add a finger (no touchscreen)</button></div>
-      <p className="mt-1 text-[12.5px] text-ink2">Fingers map to players in order: {ctx.players.map((p, i) => `${i + 1}=${p.name}`).join(", ")}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {people.map(({ p, tint }) => <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-white py-1 pl-2 pr-3 text-[12.5px] font-extrabold shadow-card"><span className="h-3.5 w-3.5 rounded-full" style={{ background: tint }} />{p.name}</span>)}
+      </div>
+      <div className="mt-2 flex items-center justify-between text-[13px] font-semibold text-ink2"><span>{n} of {people.length} fingers down</span><span className="flex gap-2"><button onClick={addTestFinger} className="rounded-full bg-white px-3 py-1.5 font-extrabold text-ink shadow-card active:scale-95">+ Test finger</button><button onClick={() => setFingers({})} className="rounded-full bg-white px-3 py-1.5 font-extrabold text-ink shadow-card active:scale-95">Clear</button></span></div>
     </div>
   );
 }

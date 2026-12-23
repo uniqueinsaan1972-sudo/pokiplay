@@ -8,6 +8,8 @@ export type Player = {
   avatar: AvatarSpec;
   isBot?: boolean;
   isMe?: boolean;
+  tint?: string; // finger game: this player's colour (hex)
+  tintName?: string;
 };
 
 export type Category = "Touch" | "Voice" | "Brain" | "Word" | "Party" | "Battle";
@@ -29,6 +31,7 @@ export type GameMeta = {
   permissions: Permission[];
   howTo: string[];
   rounds: number; // default turns per player
+  oneShot?: boolean; // everyone plays together in a single turn (no rounds, no passing the phone)
   botMax: number;
   tag?: "popular" | "new" | "added";
 };
@@ -44,6 +47,9 @@ export type User = {
   verified: boolean;
   badge?: string; // id of the badge shown on the profile picture
   frame?: string; // id of the equipped avatar frame
+  uid?: number; // public player number (admin = 1, then 2, 3, 4 …)
+  showAvatar?: boolean; // show my picture to other players on the leaderboard (default on)
+  authId?: string; // Supabase account id
 };
 
 export type Friend = {

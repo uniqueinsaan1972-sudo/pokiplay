@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useApp } from "@/lib/store";
-import type { AccentKey, AvatarSpec, Stats } from "@/types";
+import { toAvatar } from "@/lib/profile";
+import type { AvatarSpec, Stats } from "@/types";
 
 export type Period = "daily" | "weekly" | "monthly" | "all";
-export type BoardRow = { id: string; name: string; avatar: AvatarSpec; pts: number; me?: boolean; played?: number };
+export type BoardRow = { id: string; name: string; avatar: AvatarSpec; pts: number; me?: boolean; played?: number; uid?: number | null };
 
 /* ---------- local day ledger: points earned per day (never decreases) ---------- */
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -30,14 +31,17 @@ export function localPeriodPoints(stats: Pick<Stats, "points" | "daily">, period
 }
 
 /* ---------- Supabase (shared, real) ---------- */
-type RemoteRow = { user_id: string; username: string; avatar_emoji: string | null; avatar_color: string | null; points: number; games: number };
+type RemoteRow = { user_id: string; uid_num: number | null; username: string; avatar_emoji: string | null; avatar_color: string | null; avatar_url: string | null; points: number; games: number };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } };
-const color = (c: string | null): AccentKey => ((c === "lime" || !c ? "brand" : c) as AccentKey);
 
-export async function fetchRemoteBoard(period: Period): Promise<{ rows: RemoteRow[]; uid: string | null } | null> {
+export type RemoteBoard = { rows: RemoteRow[]; uid: string | null } | { error: "setup" | "net" };
+export async function fetchRemoteBoard(period: Period): Promise<RemoteBoard | null> {
   if (!supabase) return null;
   const [{ data: sess }, res] = await Promise.all([supabase.auth.getSession(), supabase.rpc("leaderboard_top", { p_period: period, p_tz: tz(), p_limit: 100 })]);
-  if (res.error || !res.data) return null;
+  if (res.error || !res.data) {
+    const m = `${res.error?.code ?? ""} ${res.error?.message ?? ""}`;
+    return { error: /PGRST202|42883|42703|does not exist|schema cache|Could not find/i.test(m) ? "setup" : "net" };
+  }
   return { rows: res.data as RemoteRow[], uid: sess.session?.user.id ?? null };
 }
 
@@ -50,24 +54,13 @@ export async function pushScore(gameId: string, score: number, rank: number, pla
   await supabase.from("results").insert({ user_id: uid, game_id: gameId, score: Math.round(score), rank, players });
 }
 
-/** Total the server holds for this account (used so a new phone / cleared browser doesn't start from 0). */
-export async function fetchMyServerTotal(): Promise<{ points: number; games: number } | null> {
-  if (!supabase) return null;
-  const { data: sess } = await supabase.auth.getSession();
-  const uid = sess.session?.user.id;
-  if (!uid) return null;
-  const { data, error } = await supabase.from("results").select("score").eq("user_id", uid).limit(10000);
-  if (error || !data) return null;
-  return { points: data.reduce((n, r) => n + (r.score ?? 0), 0), games: data.filter((r) => r.score !== null).length };
-}
-
 /* ---------- hook ---------- */
-export type BoardState = { rows: BoardRow[]; loading: boolean; shared: boolean; error: boolean; myRank: number };
+export type BoardState = { rows: BoardRow[]; loading: boolean; shared: boolean; error: false | "setup" | "net"; myRank: number };
 
 export function useLeaderboard(period: Period): BoardState {
   const { user, stats } = useApp();
   const [remote, setRemote] = useState<{ rows: RemoteRow[]; uid: string | null } | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">(supabase ? "loading" : "idle");
+  const [state, setState] = useState<"idle" | "loading" | false | "setup" | "net">(supabase ? "loading" : "idle");
   const myPts = localPeriodPoints(stats, period);
 
   useEffect(() => {
@@ -76,9 +69,9 @@ export function useLeaderboard(period: Period): BoardState {
     const load = async () => {
       const r = await fetchRemoteBoard(period);
       if (!alive) return;
-      if (r) { setRemote(r); setState("idle"); } else setState((s) => (remote ? s : "error"));
+      if (r && "rows" in r) { setRemote(r); setState("idle"); } else if (r) setState(r.error);
     };
-    setState((s) => (remote ? s : "loading"));
+    setState((s) => (remote || s === "setup" ? s : "loading"));
     void load();
     const t = setInterval(load, 30000); // keep it fresh while the page is open
     return () => { alive = false; clearInterval(t); };
@@ -87,18 +80,18 @@ export function useLeaderboard(period: Period): BoardState {
 
   const rows = useMemo<BoardRow[]>(() => {
     if (supabase) {
-      const base = (remote?.rows ?? []).map<BoardRow>((r) => ({ id: r.user_id, name: r.username, avatar: { emoji: r.avatar_emoji ?? "😎", color: color(r.avatar_color) }, pts: Number(r.points), played: Number(r.games), me: r.user_id === remote?.uid }));
+      const base = (remote?.rows ?? []).map<BoardRow>((r) => ({ id: r.user_id, uid: r.uid_num, name: r.username, avatar: toAvatar(r.avatar_emoji, r.avatar_color, r.avatar_url), pts: Number(r.points), played: Number(r.games), me: r.user_id === remote?.uid }));
       // Show my own latest number immediately (the server answer can be a few seconds behind); never lower than the server's.
       if (user && remote?.uid) {
         const i = base.findIndex((r) => r.me);
-        if (i >= 0) base[i] = { ...base[i], pts: Math.max(base[i].pts, myPts), avatar: user.avatar, name: user.username };
-        else if (myPts > 0) base.push({ id: remote.uid, name: user.username, avatar: user.avatar, pts: myPts, me: true });
+        if (i >= 0) base[i] = { ...base[i], pts: Math.max(base[i].pts, myPts), avatar: user.avatar, name: user.username, uid: user.uid ?? base[i].uid };
+        else if (myPts > 0) base.push({ id: remote.uid, uid: user.uid, name: user.username, avatar: user.avatar, pts: myPts, me: true });
       }
       return base.filter((r) => r.pts > 0 || r.me).sort((a, b) => b.pts - a.pts);
     }
     // Demo Mode: no shared server, so the only real player is you on this device.
-    return user ? [{ id: "me", name: user.username, avatar: user.avatar, pts: myPts, me: true, played: stats.played }] : [];
+    return user ? [{ id: "me", uid: user.uid, name: user.username, avatar: user.avatar, pts: myPts, me: true, played: stats.played }] : [];
   }, [remote, user, myPts, stats.played]);
 
-  return { rows, loading: state === "loading", shared: !!supabase, error: state === "error", myRank: rows.findIndex((r) => r.me) + 1 };
+  return { rows, loading: state === "loading", shared: !!supabase, error: state === "setup" || state === "net" ? state : false, myRank: rows.findIndex((r) => r.me) + 1 };
 }

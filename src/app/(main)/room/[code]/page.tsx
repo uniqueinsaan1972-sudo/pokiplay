@@ -115,8 +115,8 @@ export default function Lobby() {
           {isHost && (
             <div className="rounded-card bg-soft p-4">
               <p className="mb-2 flex items-center gap-2 font-extrabold"><Crown className="h-4 w-4" aria-hidden /> Host controls</p>
-              <div className="flex items-center justify-between py-1"><span className="font-bold">Turns per player</span>
-                <span className="flex items-center gap-3"><button aria-label="Fewer turns" onClick={() => update((r) => ({ ...r, rounds: Math.max(1, r.rounds - 1) }))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Minus className="h-4 w-4" /></button><span className="w-5 text-center font-mono font-bold">{room.rounds}</span><button aria-label="More turns" onClick={() => update((r) => ({ ...r, rounds: Math.min(5, r.rounds + 1) }))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Plus className="h-4 w-4" /></button></span></div>
+              {!gameById(room.gameId)?.oneShot && <div className="flex items-center justify-between py-1"><span className="font-bold">Turns per player</span>
+                <span className="flex items-center gap-3"><button aria-label="Fewer turns" onClick={() => update((r) => ({ ...r, rounds: Math.max(1, r.rounds - 1) }))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Minus className="h-4 w-4" /></button><span className="w-5 text-center font-mono font-bold">{room.rounds}</span><button aria-label="More turns" onClick={() => update((r) => ({ ...r, rounds: Math.min(5, r.rounds + 1) }))} className="grid h-9 w-9 place-items-center rounded-full bg-white shadow-card"><Plus className="h-4 w-4" /></button></span></div>}
               <Button variant="white" full className="mt-2" icon={<Bot className="h-4 w-4" />} disabled={room.players.length >= room.maxPlayers} onClick={() => update((r) => ({ ...r, players: [...r.players, makeBot(r.players.filter((p) => p.isBot).length)] }))}>Add bot player</Button>
             </div>
           )}

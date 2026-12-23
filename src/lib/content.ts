@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import * as D from "@/config/content-defaults";
 import { GAMES } from "@/config/games";
 import { validTune } from "@/lib/tunes";
+import { toast } from "@/lib/toast";
 import { supabase } from "@/lib/supabase";
 import { BADGES_DEFAULT, METRICS, TIER_IDS, type BadgeDef } from "@/config/badges";
 import { SECTIONS_DEFAULT, type GameSection } from "@/config/sections";
@@ -133,19 +134,29 @@ export function importOverrides(json: string): { ok: boolean; applied: string[];
   return { ok: true, applied, skipped };
 }
 
-// ---- optional Supabase sync (table: game_content(key text primary key, value jsonb)) — untested without keys
+// ---- Supabase sync (table: game_content(key text primary key, value jsonb)). Admin writes, everyone reads.
 async function pushRemote(key: string, value: unknown) {
   if (!supabase) return;
-  if (value === null) await supabase.from("game_content").delete().eq("key", key);
-  else await supabase.from("game_content").upsert({ key, value });
+  const res = value === null ? await supabase.from("game_content").delete().eq("key", key) : await supabase.from("game_content").upsert({ key, value });
+  if (res.error) { console.warn("game_content sync failed", res.error.message); toast("Saved on this device only: sign in as admin and run supabase/migration-2.sql so every device sees it", "⚠️"); }
 }
+let pulling = false;
+/** Download the admin's content (thumbnails, texts…) so phones and other computers see it. Safe to call often. */
 export async function pullRemoteContent() {
-  if (!supabase) return;
-  const { data } = await supabase.from("game_content").select("key,value");
-  if (!data) return;
-  const o: Record<string, unknown> = {};
-  data.forEach((r: { key: string; value: unknown }) => { o[r.key] = r.value; });
-  localStorage.setItem(KEY, JSON.stringify(o)); notify();
+  if (!supabase || pulling || typeof window === "undefined") return;
+  pulling = true;
+  try {
+    const { data, error } = await supabase.from("game_content").select("key,value");
+    if (error || !data) return;
+    const local = readOverrides() as Record<string, unknown>;
+    if (data.length === 0) { // nothing on the server yet: upload what this (admin) device has, never wipe it
+      Object.entries(local).forEach(([k, v]) => void pushRemote(k, v));
+      return;
+    }
+    const o: Record<string, unknown> = {};
+    data.forEach((r: { key: string; value: unknown }) => { if (r.key in DEFAULT_CONTENT && validate(r.key as ContentKey, r.value)) o[r.key] = r.value; });
+    if (JSON.stringify(o) !== JSON.stringify(local)) { localStorage.setItem(KEY, JSON.stringify(o)); notify(); }
+  } finally { pulling = false; }
 }
 
 export const useEnabledGames = (): GameMeta[] => { const c = useContent(); return GAMES.filter((g) => !c.disabledGames.includes(g.id)); };
