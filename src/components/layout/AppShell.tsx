@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {chatOn && <Link href="/chat" aria-label={`Chats${unreadChats ? `, ${unreadChats} unread` : ""}`} className="glass relative grid h-11 w-11 place-items-center rounded-full transition active:scale-90"><MessageCircle className="h-[20px] w-[20px]" aria-hidden />{unreadChats > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#3B82F6] px-1 text-[11px] font-extrabold text-white ring-2 ring-white">{unreadChats > 99 ? "99+" : unreadChats}</span>}</Link>}
             <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="glass relative grid h-11 w-11 place-items-center rounded-full transition active:scale-90">
               <Bell className="h-[20px] w-[20px]" aria-hidden />
-              {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-coral px-1 text-[11px] font-extrabold text-white ring-2 ring-white">{unread}</span>}
+              {unread > 0 && <span key={unread} className="badge-pop absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-coral px-1 text-[11px] font-extrabold text-white ring-2 ring-white">{unread > 99 ? "99+" : unread}</span>}
             </Link>
             <Link href="/profile" aria-label="Your profile" className="transition active:scale-90"><Avatar avatar={user.avatar} size={44} ring /></Link>
           </div>
@@ -88,9 +88,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link key={href} href={href} onClick={() => sfx.tap()} aria-current={a ? "page" : undefined} className="relative flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full">
                 {a && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-white shadow-[0_4px_14px_rgba(23,25,29,.12)] ring-1 ring-line/60" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
                 <motion.span className="relative" animate={{ scale: a ? 1.08 : 1, y: a ? -1 : 0 }} transition={{ type: "spring", stiffness: 500, damping: 26 }}>
-                  <Icon className={cn("h-[23px] w-[23px]", a ? "text-ink" : "text-ink2")} strokeWidth={a ? 2.6 : 2} aria-hidden />
+                  <Icon className={cn("h-[23px] w-[23px]", a ? "text-[#0FA898]" : "text-ink2")} strokeWidth={a ? 2.5 : 2} fill={a ? "rgba(23,212,192,.28)" : "none"} aria-hidden />
                 </motion.span>
-                <span className={cn("relative text-[11px] font-bold leading-none", a ? "text-ink" : "text-ink2")}>{label}</span>
+                <span className={cn("relative text-[11px] font-bold leading-none", a ? "text-[#0A7F73]" : "text-ink2")}>{label}</span>
                 {a && <span className="absolute bottom-[5px] h-[3px] w-5 rounded-full bg-accent" aria-hidden />}
               </Link>
             );

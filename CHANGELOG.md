@@ -1,3 +1,14 @@
+## v7 — premium home, 3D emoji, friend safety tools, new Finger Picker
+- **Home (phone)** rebuilt to the new design: soft aqua welcome panel (avatar with online dot, verified tick, ID, "N new" pill with waving hand), Create room / Join room cards, Games / Wins / Points stats, "See the leaderboard", a "Game of the day" card with curved art, a swipeable Continue playing row (next card peeks in), tactile press states.
+- **3D game emoji**: `Emoji3D` (trophy, controller, star, door and red-controller tiles, flame, waving hand, verified seal, comedy/tragedy masks) drawn as crisp SVG. Motion: hand waves on tap, trophy bounces and star sparkles when wins/points change, controller tilts, flame flickers. The verified tick is now the glossy seal everywhere. Reduced-motion is respected.
+- **Bottom nav**: active tab icon filled turquoise; notification badge pops on change.
+- **Friends**: no more inline Chat/Remove buttons. Tap a friend = open chat; **hold** (or right-click) = Chat, Delete chat, Unfriend, Block, Report. Same menu from the chat screen's ⋮ button and by holding a conversation in the Chats list. Destructive actions ask to confirm; Report asks for a reason. Blocked players can be unblocked in Settings → Privacy.
+- **Server (Supabase)**: `supabase/migration-4.sql` — `blocks`, `chat_clears` (delete chat for me only), `block_user`, `unblock_user`, `my_blocks`, `clear_chat`; `send_message` and `friend_request` now refuse blocked players; chat list/thread/unread respect "Delete chat".
+- **Finger Picker** redesigned: a tall near-full-screen touch area, a glowing coloured finger per player, a 3-second hold with a filling ring and big 3-2-1 countdown (any finger added or lifted restarts it), haptics + sounds, a colour flood from the picked finger, and a polished dare card.
+- **Rooms**: players can re-enter their own room after it started; double-tap on Join is ignored; Create asks you to log in instead of doing nothing.
+
+Not verified: nothing was built or run here (no network). iPhone Safari has no vibration API (haptics only on Android).
+
 ## Admin tools, blue tick, leaderboard control, friend chat
 - **Run `supabase/migration-3.sql`** (after migration-2.sql).
 - **Admin Users page shows real players** (bug fix: the list was being wiped right after loading). Each player: username, player ID, email, points, games, wins, last seen, last-7-days chart, ban status.

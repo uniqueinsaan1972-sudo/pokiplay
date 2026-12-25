@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Accessibility, BadgeCheck, Bell, ChevronRight, KeyRound, LifeBuoy, Palette, Shield, Star, User, Volume2 } from "lucide-react";
 import { Chip, Segmented, Toggle, Field, inputCls } from "@/components/cards/ui";
@@ -11,6 +11,9 @@ import { ACCENTS } from "@/config/theme";
 import { useApp } from "@/lib/store";
 import { submitIdentity, upsertFromApp, useUsers, userKey } from "@/lib/moderation";
 import { submitInbox } from "@/lib/inbox";
+import { listBlocks, unblockUser, type Blocked } from "@/lib/safety";
+import { toAvatar } from "@/lib/profile";
+import { Avatar } from "@/components/cards/Avatar";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { sfx } from "@/lib/sound";
 import { toast } from "@/lib/toast";
@@ -85,6 +88,23 @@ export function ProfileSection() {
   );
 }
 
+function BlockedPlayers() {
+  const [list, setList] = useState<Blocked[] | null>(null);
+  useEffect(() => { if (isSupabaseConfigured) void listBlocks().then(setList); }, []);
+  if (!isSupabaseConfigured || list === null) return null;
+  return (
+    <Group title="Blocked players" Icon={Shield}>
+      {list.length === 0 ? <p className="px-4 py-4 text-[14px] text-ink2">You haven&apos;t blocked anyone.</p> : list.map((b) => (
+        <div key={b.user_id} className="flex items-center gap-3 px-4 py-3">
+          <Avatar avatar={toAvatar(b.avatar_emoji, b.avatar_color, b.avatar_url)} size={42} />
+          <span className="min-w-0 flex-1 truncate text-[15.5px] font-bold">{b.username}</span>
+          <Button size="sm" variant="soft" onClick={async () => { const r = await unblockUser(b.user_id); if (r.ok) { setList((l) => (l ?? []).filter((x) => x.user_id !== b.user_id)); toast(`${b.username} unblocked`, "✅"); } else toast(r.error ?? "Couldn't unblock", "⚠️"); }}>Unblock</Button>
+        </div>
+      ))}
+    </Group>
+  );
+}
+
 export function PrivacySection() {
   const { user, settings: s, updateSettings } = useApp();
   if (!user) return null;
@@ -95,6 +115,7 @@ export function PrivacySection() {
         <Row label="Room invites from"><div className="w-44"><Segmented value={s.roomInvites} onChange={(v) => updateSettings({ roomInvites: v })} options={[{ id: "everyone", label: "All" }, { id: "friends", label: "Friends" }]} className="bg-white" /></div></Row>
         <Row label="Show online status"><Toggle label="Show online status" checked={s.showOnline} onChange={(v) => updateSettings({ showOnline: v })} /></Row>
       </Group>
+      <BlockedPlayers />
     </>
   );
 }

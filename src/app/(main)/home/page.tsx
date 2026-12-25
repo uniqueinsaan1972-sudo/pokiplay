@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight, DoorOpen, PartyPopper, Plus, Trophy } from "lucide-react";
+import { ChevronRight, DoorOpen, Plus } from "lucide-react";
 import { LinkButton } from "@/components/buttons/Button";
 import { FeaturedCard } from "@/components/cards/GameCard";
 import { GameArt } from "@/components/cards/GameArt";
@@ -15,6 +15,8 @@ import { useApp } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 import { fmtUid } from "@/lib/profile";
 import { Tick } from "@/components/cards/Tick";
+import { Emoji3D } from "@/components/cards/Emoji3D";
+import { GameOfDay } from "@/components/cards/GameOfDay";
 
 // PAGE 04 — Home dashboard (mobile-first)
 export default function HomePage() {
@@ -33,23 +35,34 @@ export default function HomePage() {
 
   return (
     <div className="space-y-7 md:space-y-12">
-      {/* Phone: compact, colourful header. The big "Ready to play?" hero below is for tablets and computers. */}
-      <section className="relative overflow-hidden rounded-[28px] p-4 text-white md:hidden" style={{ background: "linear-gradient(135deg,#12C9B5 0%,#3B82F6 58%,#8B5CF6 100%)" }}>
-        <div className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/20" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-14 -left-8 h-36 w-36 rounded-full bg-white/10" aria-hidden />
+      {/* Phone: soft aqua welcome panel (Create/Join, stats, leaderboard). The big hero below is for tablets and computers. */}
+      <section className="relative overflow-hidden rounded-[24px] p-4 shadow-[0_14px_34px_-18px_rgba(15,168,152,.55)] ring-1 ring-white/80 md:hidden" style={{ background: "linear-gradient(165deg,#E6FBF8 0%,#D3F2EE 62%,#E4FAF6 100%)" }}>
+        <div className="pointer-events-none absolute inset-0 rounded-[24px] shadow-[inset_0_1px_0_rgba(255,255,255,.95)]" aria-hidden />
         <div className="relative flex items-center gap-3">
-          <Link href="/profile" aria-label="Open your profile" className="shrink-0 transition active:scale-95"><Avatar avatar={user?.avatar ?? { emoji: "😎", color: "brand" }} size={50} frame={frame} badge={badge} ring /></Link>
-          <div className="min-w-0 flex-1"><p className="truncate text-[18px] font-extrabold leading-tight">Hey, {user?.username}{user?.tick && <Tick size={17} className="ml-1" />} <span className="emoji">👋</span></p>{user?.uid ? <p className="font-mono text-[12px] font-bold text-white/80">ID {fmtUid(user.uid)}</p> : <p className="text-[12px] font-bold text-white/80">Let&apos;s play something fun</p>}</div>
-          {unread > 0 && <Link href="/notifications" className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-extrabold text-ink shadow-card">{unread} new</Link>}
+          <Link href="/profile" aria-label="Open your profile" className="shrink-0 transition active:scale-95"><Avatar avatar={user?.avatar ?? { emoji: "😎", color: "brand" }} size={62} frame={frame} badge={badge} online ring /></Link>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[19px] font-extrabold leading-tight"><span className="truncate">Hey, {user?.username}</span>{user?.tick && <Tick size={18} />}</p>
+            <p className="mt-0.5 font-mono text-[13px] font-semibold text-ink2">{user?.uid ? `ID ${fmtUid(user.uid)}` : "Let's play something fun"}</p>
+          </div>
+          <Link href="/notifications" aria-label={unread ? `${unread} new notifications` : "Notifications"} className="flex shrink-0 items-center gap-1.5 rounded-full bg-white py-1.5 pl-3 pr-2 text-[13px] font-extrabold shadow-[0_4px_12px_-4px_rgba(23,25,29,.25)] transition active:scale-95">{unread > 0 ? `${unread} new` : "Hi!"}<Emoji3D name="wave" size={24} /></Link>
         </div>
         <div className="relative mt-4 grid grid-cols-2 gap-2.5">
-          <Link href="/room/create" className="flex flex-col gap-2 rounded-[22px] bg-white p-3.5 text-ink shadow-card transition active:scale-95"><span className="grid h-10 w-10 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(135deg,#FF9C43,#FF4F7B)" }}><PartyPopper className="h-5 w-5" aria-hidden /></span><span className="text-[16px] font-extrabold leading-tight">Create room<span className="block text-[12px] font-bold text-ink2">Host a game</span></span></Link>
-          <Link href="/room/join" className="flex flex-col gap-2 rounded-[22px] bg-white/20 p-3.5 ring-1 ring-white/40 backdrop-blur transition active:scale-95"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-white text-[#3B82F6]"><DoorOpen className="h-5 w-5" aria-hidden /></span><span className="text-[16px] font-extrabold leading-tight">Join room<span className="block text-[12px] font-bold text-white/80">Enter a code</span></span></Link>
+          <Link href="/room/create" className="flex min-w-0 items-center gap-2.5 rounded-[18px] bg-white p-2.5 shadow-[0_8px_18px_-10px_rgba(23,25,29,.3)] ring-1 ring-black/[.03] transition duration-100 active:scale-[0.97]">
+            <Emoji3D name="tileRed" size={44} /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">Create room</span><span className="block truncate text-[12px] font-semibold text-ink2">Host a game</span></span><ChevronRight className="h-4 w-4 shrink-0 text-ink2" aria-hidden />
+          </Link>
+          <Link href="/room/join" className="flex min-w-0 items-center gap-2.5 rounded-[18px] bg-[#BFF0E9] p-2.5 shadow-[0_8px_18px_-10px_rgba(15,168,152,.5)] ring-1 ring-white/70 transition duration-100 active:scale-[0.97]">
+            <Emoji3D name="tileDoor" size={44} /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate text-[15px] font-extrabold">Join room</span><span className="block truncate text-[12px] font-semibold text-ink2">Enter a code</span></span><ChevronRight className="h-4 w-4 shrink-0 text-ink2" aria-hidden />
+          </Link>
         </div>
-        <div className="relative mt-3 grid grid-cols-3 gap-2">
-          {quick.map((q) => <Link key={q.l} href={q.l === "Points" ? "/leaderboard" : "/profile"} className="rounded-2xl bg-white/20 px-3 py-2 text-center ring-1 ring-white/30 transition active:scale-95"><p className="font-mono text-[20px] font-bold leading-none">{q.v}</p><p className="mt-1 text-[11.5px] font-bold text-white/85">{q.l}</p></Link>)}
+        <div className="relative mt-2.5 grid grid-cols-3 gap-2">
+          {[{ l: "Games", v: stats.played, n: "controller" as const, href: "/profile" }, { l: "Wins", v: stats.wins, n: "trophy" as const, href: "/profile" }, { l: "Points", v: stats.points, n: "star" as const, href: "/leaderboard" }].map((q) => (
+            <Link key={q.l} href={q.href} className="flex min-w-0 items-center justify-center gap-1.5 rounded-[16px] bg-white px-2 py-2.5 shadow-[0_6px_14px_-10px_rgba(23,25,29,.3)] transition duration-100 active:scale-[0.97]">
+              <Emoji3D name={q.n} size={28} pulseKey={q.v} />
+              <span className="min-w-0 leading-none"><span className="block truncate font-mono text-[16px] font-bold tabular-nums">{q.v}</span><span className="mt-1 block text-[11.5px] font-semibold text-ink2">{q.l}</span></span>
+            </Link>
+          ))}
         </div>
-        <Link href="/leaderboard" className="relative mt-3 flex items-center justify-center gap-2 rounded-full bg-white/20 py-2 text-[13px] font-extrabold ring-1 ring-white/30 active:scale-95"><Trophy className="h-4 w-4" aria-hidden />See the leaderboard</Link>
+        <Link href="/leaderboard" className="relative mt-2.5 flex h-12 items-center justify-center gap-2 rounded-full bg-[#BFF0E9]/90 text-[14.5px] font-extrabold shadow-[inset_0_1px_0_rgba(255,255,255,.8)] ring-1 ring-white/70 transition duration-100 active:scale-[0.98]"><Emoji3D name="trophy" size={26} />See the leaderboard<ChevronRight className="h-4 w-4" aria-hidden /></Link>
       </section>
 
       <section className="relative hidden overflow-hidden rounded-[32px] bg-soft px-5 pb-6 pt-5 md:block md:px-12 md:py-14">
@@ -73,16 +86,17 @@ export default function HomePage() {
         {quick.map((q) => <Link key={q.l} href="/profile" className="rounded-[22px] p-3.5 transition active:scale-95" style={{ background: q.bg }}><p className="font-mono text-[24px] font-bold leading-none">{q.v}</p><p className="mt-1 text-[12.5px] font-bold text-ink/70">{q.l}</p></Link>)}
       </section>
 
-      <section><FeaturedCard game={featured} label="Game of the day" /></section>
+      <section className="md:hidden"><GameOfDay game={featured} /></section>
+      <section className="hidden md:block"><FeaturedCard game={featured} label="Game of the day" /></section>
 
       <section>
-        <SectionHeader title="Continue playing" />
-        <div className="no-scrollbar -mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:px-0">
+        <div className="mb-3 flex items-end justify-between"><h2 className="text-[22px] font-extrabold md:text-[26px]">Continue playing</h2><Link href="/games" className="inline-flex items-center gap-0.5 text-[14px] font-extrabold text-[#0FA898]">See all<ChevronRight className="h-4 w-4" aria-hidden /></Link></div>
+        <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-5 px-5 pb-3 [-webkit-overflow-scrolling:touch] md:mx-0 md:px-0">
           {continueList.map((g) => (
-            <Link key={g.id} href={`/games/${g.id}`} className="group w-[40vw] max-w-[210px] shrink-0 snap-start rounded-[24px] bg-white p-2 ring-1 ring-line/70 transition hover:shadow-card active:scale-[0.97] md:w-[210px]">
-              <GameArt game={g} ratio="1/1" rounded="rounded-[18px]" compact />
+            <Link key={g.id} href={`/games/${g.id}`} className="group w-[152px] shrink-0 snap-start rounded-[18px] bg-white p-1.5 shadow-[0_8px_20px_-12px_rgba(23,25,29,.3)] ring-1 ring-line/60 transition duration-100 active:scale-[0.97] md:w-[210px]">
+              <GameArt game={g} ratio="16/10" rounded="rounded-[14px]" compact />
               <p className="mt-2 truncate px-1 text-[15px] font-extrabold">{g.title}</p>
-              <p className="px-1 pb-1 text-[12.5px] text-ink2">{g.minutes} min · {g.category}</p>
+              <p className="truncate px-1 pb-1 text-[12.5px] font-medium text-ink2">{g.minutes} min · {g.category}</p>
             </Link>
           ))}
         </div>

@@ -40,7 +40,7 @@ function CreateRoom() {
   const pickGame = (id: string) => { const g = gameById(id)!; setGameId(id); setLimit((l) => Math.min(Math.max(l, g.min), g.max)); setRounds(g.rounds); };
 
   const create = () => {
-    if (!user) return;
+    if (!user) { toast("Please log in to create a room", "🔒"); router.push("/auth/login"); return; }
     const code = genCode();
     const me = { ...meAsRoomPlayer(user), ready: true };
     const room: Room = { code, name: name.trim() || "Game room", gameId, maxPlayers: limit, isPublic: vis === "public", hostId: getTabId(), status: "lobby", rounds, players: [me], createdAt: Date.now() };

@@ -1,7 +1,8 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { Check, Copy, Search, Share2, UserPlus, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Check, ChevronRight, Copy, Search, Share2, UserPlus, X } from "lucide-react";
 import { PageHeading } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/cards/Avatar";
 import { Button, LinkButton } from "@/components/buttons/Button";
@@ -10,12 +11,29 @@ import { useApp } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { supabase } from "@/lib/supabase";
 import { Tick } from "@/components/cards/Tick";
+import { PlayerSheet, type SheetPlayer } from "@/components/modals/PlayerSheet";
+import { useLongPress } from "@/lib/long-press";
+import { blockUser, clearChat, reportPlayer } from "@/lib/safety";
 import { findPlayers, fmtUid, friendRemove, friendRequest, friendRespond, listFriends, toAvatar, type PlayerHit } from "@/lib/profile";
 import type { Friend } from "@/types";
 
 // PAGE 12 — Friends
 type Tab = "friends" | "requests" | "recent";
 
+
+/** A friend in the list: tap = open the chat, hold (or right-click) = block / report / unfriend / delete chat. */
+function FriendItem({ h, onMenu }: { h: PlayerHit; onMenu: (h: PlayerHit) => void }) {
+  const lp = useLongPress(() => onMenu(h));
+  return (
+    <li>
+      <Link href={`/chat/${h.user_id}`} {...lp} aria-label={`Chat with ${h.username}. Hold for more options.`} className="flex items-center gap-3 rounded-[22px] bg-soft p-3 transition duration-100 active:scale-[0.985] active:bg-[#EEF1F4]">
+        <Avatar avatar={toAvatar(h.avatar_emoji, h.avatar_color, h.avatar_url)} size={52} />
+        <div className="min-w-0 flex-1"><p className="truncate text-[16.5px] font-extrabold">{h.username}{h.verified && <Tick size={16} className="ml-1" />}</p><p className="font-mono text-[12.5px] font-bold text-ink2">#{fmtUid(h.uid_num)}</p></div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-ink2" aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
 /** Real friends (Supabase): find players by UID or username, send / accept requests. */
 function RealFriends() {
@@ -26,6 +44,8 @@ function RealFriends() {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<PlayerHit[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const [sel, setSel] = useState<PlayerHit | null>(null);
   const load = useCallback(async () => setList(await listFriends()), []);
   useEffect(() => { void load(); const t = window.setInterval(load, 20000); return () => window.clearInterval(t); }, [load]);
   const friends = (list ?? []).filter((f) => f.status === "friend");
@@ -34,6 +54,15 @@ function RealFriends() {
   const search = async () => { if (!q.trim()) return; setBusy(true); setHits(await findPlayers(q)); setBusy(false); };
   const act = async (fn: () => Promise<unknown>, msg?: string) => { await fn(); await load(); if (hits) setHits(await findPlayers(q)); if (msg) toast(msg, "✅"); };
   const av = (h: PlayerHit) => toAvatar(h.avatar_emoji, h.avatar_color, h.avatar_url);
+  const fail = (e?: string) => { toast(e ?? "Something went wrong", "⚠️"); return false; };
+  const sheetPlayer: SheetPlayer | null = sel ? { id: sel.user_id, name: sel.username, sub: `#${fmtUid(sel.uid_num)}`, avatar: av(sel), verified: sel.verified } : null;
+  const handlers = sel ? {
+    chat: () => router.push(`/chat/${sel.user_id}`),
+    deleteChat: async () => { const r = await clearChat(sel.user_id); return r.ok ? true : fail(r.error); },
+    unfriend: async () => { await friendRemove(sel.user_id); await load(); return true; },
+    block: async () => { const r = await blockUser(sel.user_id); if (!r.ok) return fail(r.error); await load(); return true; },
+    report: async (reason: string, details: string) => { const r = await reportPlayer(sel.username, user?.username ?? "Player", reason, details); return r.ok ? true : fail(r.error); },
+  } : {};
   const Row = ({ h, children }: { h: PlayerHit; children: React.ReactNode }) => (
     <li className="flex items-center gap-3 rounded-[22px] bg-soft p-3">
       <Avatar avatar={av(h)} size={50} />
@@ -54,7 +83,7 @@ function RealFriends() {
 
       {tab === "friends" && (friends.length === 0 && outgoing.length === 0 ? <EmptyState emoji="🤝" title="No friends yet" body="Open “Find players” and search by player ID or username." /> : (
         <div className="space-y-5">
-          {friends.length > 0 && <ul className="space-y-2.5">{friends.map((f) => <Row key={f.user_id} h={f}><LinkButton href={`/chat/${f.user_id}`} size="sm" variant="primary">Chat</LinkButton><Button size="sm" variant="ghost" onClick={() => act(() => friendRemove(f.user_id), `${f.username} removed`)}>Remove</Button></Row>)}</ul>}
+          {friends.length > 0 && <><ul className="space-y-2.5">{friends.map((f) => <FriendItem key={f.user_id} h={f} onMenu={setSel} />)}</ul><p className="text-center text-[12.5px] font-semibold text-ink2">Tap a friend to chat · hold for block, report, unfriend</p></>}
           {outgoing.length > 0 && <section><SectionHeader title="Waiting for a reply" /><ul className="space-y-2.5">{outgoing.map((f) => <Row key={f.user_id} h={f}><Button size="sm" variant="ghost" onClick={() => act(() => friendRemove(f.user_id))}>Cancel</Button></Row>)}</ul></section>}
         </div>))}
 
@@ -64,6 +93,8 @@ function RealFriends() {
             <button aria-label={`Decline ${f.username}`} onClick={() => act(() => friendRespond(f.user_id, false))} className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-card active:scale-90"><X className="h-5 w-5" /></button>
             <button aria-label={`Accept ${f.username}`} onClick={() => act(() => friendRespond(f.user_id, true), `You and ${f.username} are friends`)} className="grid h-11 w-11 place-items-center rounded-full bg-accent shadow-card active:scale-90"><Check className="h-5 w-5" strokeWidth={3} /></button>
           </Row>))}</ul>))}
+
+      <PlayerSheet player={sheetPlayer} onClose={() => setSel(null)} h={handlers} />
 
       {tab === "find" && (
         <div className="space-y-4">
@@ -104,16 +135,23 @@ function FriendsView() {
     try { if (navigator.share) await navigator.share({ title: "Play POKIPLAY with me", text: "Join me on POKIPLAY!", url }); else { await navigator.clipboard.writeText(url); toast("Invite link copied", "🔗"); } } catch { /* cancelled */ }
   };
 
+  const [selD, setSelD] = useState<Friend | null>(null);
   const Row = ({ f, children }: { f: Friend; children: React.ReactNode }) => (
-    <li className="flex items-center gap-3 rounded-[22px] bg-soft p-3">
+    <li className="flex select-none items-center gap-3 rounded-[22px] bg-soft p-3 [-webkit-touch-callout:none]" onContextMenu={(e) => { if (f.status === "friend") { e.preventDefault(); setSelD(f); } }}>
       <Avatar avatar={f.avatar} size={52} online={f.status === "sent" ? undefined : f.online} />
       <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-extrabold">{f.username}</p><p className="truncate text-[13px] text-ink2">{f.online ? "Online now" : f.lastSeen ?? f.bio ?? "Offline"}</p></div>
       {children}
     </li>
   );
 
+  const sheetD: SheetPlayer | null = selD ? { id: selD.id, name: selD.username, avatar: selD.avatar } : null;
+  const handlersD = selD ? {
+    unfriend: async () => { removeFriend(selD.id); return true; },
+    report: async (reason: string, details: string) => { const r = await reportPlayer(selD.username, "Player", reason, details); if (!r.ok) toast(r.error ?? "Couldn't send", "⚠️"); return r.ok; },
+  } : {};
   return (
     <div className="mx-auto max-w-3xl">
+      <PlayerSheet player={sheetD} onClose={() => setSelD(null)} h={handlersD} />
       <PageHeading title="Friends" sub="Play together, climb together." right={<Button variant="dark" size="sm" icon={<Share2 className="h-4 w-4" />} onClick={invite}>Invite</Button>} />
       <Segmented<Tab> value={tab} onChange={setTab} className="mb-5" options={[{ id: "friends", label: `Friends` }, { id: "requests", label: `Requests${requests.length ? ` (${requests.length})` : ""}` }, { id: "recent", label: "Recent" }]} />
 
@@ -127,7 +165,7 @@ function FriendsView() {
           {onlineFriends.length > 0 && (<section><SectionHeader title={`Online · ${onlineFriends.length}`} /><ul className="space-y-2.5">{onlineFriends.map((f) => (
             <Row key={f.id} f={f}><LinkButton href="/room/create" size="sm" variant="primary">Invite</LinkButton></Row>))}</ul></section>)}
           {offlineFriends.length > 0 && (<section><SectionHeader title="Offline" /><ul className="space-y-2.5">{offlineFriends.map((f) => (
-            <Row key={f.id} f={f}>{f.status === "sent" ? <span className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-extrabold text-ink2">Pending</span> : <Button size="sm" variant="ghost" onClick={() => { removeFriend(f.id); toast(`${f.username} removed`, "👋"); }}>Remove</Button>}</Row>))}</ul></section>)}
+            <Row key={f.id} f={f}>{f.status === "sent" ? <span className="rounded-full bg-white px-3 py-1.5 text-[12.5px] font-extrabold text-ink2">Pending</span> : <Button size="sm" variant="ghost" aria-label={`Options for ${f.username}`} onClick={() => setSelD(f)}>Options</Button>}</Row>))}</ul></section>)}
           {onlineFriends.length + offlineFriends.length === 0 && <EmptyState emoji="🔍" title="No friends found" body="Try another name or add someone by username." />}
         </div>
       )}

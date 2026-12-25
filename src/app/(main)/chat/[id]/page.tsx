@@ -1,12 +1,14 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, SendHorizontal, Smile } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, MoreVertical, SendHorizontal, Smile } from "lucide-react";
 import "@fontsource-variable/nunito";
 import { Avatar } from "@/components/cards/Avatar";
 import { Tick } from "@/components/cards/Tick";
 import { chatList, chatMarkRead, chatSend, chatThread, isOnline, type ChatItem, type Msg } from "@/lib/chat";
-import { sessionUser, toAvatar } from "@/lib/profile";
+import { friendRemove, sessionUser, toAvatar } from "@/lib/profile";
+import { PlayerSheet } from "@/components/modals/PlayerSheet";
+import { blockUser, clearChat, reportPlayer } from "@/lib/safety";
 import { toast } from "@/lib/toast";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -25,6 +27,7 @@ export default function Thread() {
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
   const [emoji, setEmoji] = useState(false);
+  const [menu, setMenu] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const stick = useRef(true);
@@ -68,6 +71,13 @@ export default function Thread() {
     return out;
   }, [msgs]);
 
+  const fail = (e?: string) => { toast(e ?? "Something went wrong", "⚠️"); return false; };
+  const handlers = {
+    deleteChat: async () => { const r = await clearChat(other); if (!r.ok) return fail(r.error); setMsgs([]); pending.current = []; await refresh(); return true; },
+    unfriend: async () => { await friendRemove(other); router.replace("/friends"); return true; },
+    block: async () => { const r = await blockUser(other); if (!r.ok) return fail(r.error); router.replace("/friends"); return true; },
+    report: async (reason: string, details: string) => { const r = await reportPlayer(peer?.username ?? "Player", "Player", reason, details); return r.ok ? true : fail(r.error); },
+  };
   const av = peer ? toAvatar(peer.avatar_emoji, peer.avatar_color, peer.avatar_url) : { emoji: "👤", color: "brand" as const };
   return (
     <div className="fixed inset-0 z-[70] flex flex-col" style={{ ...FONT, background: "linear-gradient(180deg,#DDEBFF 0%,#EFE6FF 55%,#FFE7F1 100%)" }}>
@@ -79,7 +89,9 @@ export default function Thread() {
           <p className="flex items-center gap-1 truncate text-[17px] font-extrabold"><span className="truncate">{peer?.username ?? "Chat"}</span>{peer?.verified && <Tick size={16} />}</p>
           <p className={cn("truncate text-[12.5px] font-bold", peer && isOnline(peer.last_seen) ? "text-[#1D9BF0]" : "text-ink2")}>{peer ? (isOnline(peer.last_seen) ? "online" : peer.last_seen ? `last seen ${timeAgo(Date.parse(peer.last_seen))}` : "last seen recently") : " "}</p>
         </div>
+        {peer && <button onClick={() => setMenu(true)} aria-label="Chat options: block, report, unfriend, delete chat" aria-haspopup="dialog" className="grid h-11 w-11 shrink-0 place-items-center rounded-full active:bg-soft"><MoreVertical className="h-6 w-6" /></button>}
       </header>
+      <PlayerSheet player={menu && peer ? { id: other, name: peer.username, sub: peer.uid_num ? `#${String(peer.uid_num).padStart(7, "0")}` : undefined, avatar: av, verified: peer.verified } : null} onClose={() => setMenu(false)} h={handlers} />
 
       <div ref={box} onScroll={onScroll} className="relative z-10 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-3">
         {loaded && peer === null && <p className="mx-auto mt-10 max-w-xs rounded-2xl bg-white/80 p-4 text-center text-[14.5px] font-bold text-ink2">You can only chat with friends. Add this player from the Friends page first.</p>}

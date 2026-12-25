@@ -29,6 +29,7 @@ function JoinRoom() {
   useEffect(() => { const load = async () => { try { await refreshPublicRooms(); } catch { /* offline */ } setPublicRooms(listPublicRooms()); }; void load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, []);
 
   const join = (raw = code) => {
+    if (loading) return; // ignore double taps / Enter while a join is in progress
     const c = normalizeCode(raw);
     if (c.length < 6) { setError("Room codes have 6 characters."); setShake(true); setTimeout(() => setShake(false), 450); return; }
     setLoading(true); setError("");
@@ -37,8 +38,9 @@ function JoinRoom() {
       const room = loadRoom(c);
       const fail = (m: string) => { setError(m); setLoading(false); setShake(true); setTimeout(() => setShake(false), 450); };
       if (!room) return fail("We couldn't find a room with that code. Check it and try again.");
-      if (room.status !== "lobby") return fail("That game has already started.");
-      if (user && !room.players.some((p) => p.id === meAsRoomPlayer(user).id) && room.players.length >= room.maxPlayers) return fail("That room is full.");
+      const already = !!user && room.players.some((p) => p.id === meAsRoomPlayer(user).id); // players can always come back to their own room
+      if (room.status !== "lobby" && !already) return fail("That game has already started.");
+      if (user && !already && room.players.length >= room.maxPlayers) return fail("That room is full.");
       if (user) {
         const me = meAsRoomPlayer(user, room.players.map((p) => p.name));
         if (!room.players.some((p) => p.id === me.id)) saveRoom({ ...room, players: [...room.players, me] });
